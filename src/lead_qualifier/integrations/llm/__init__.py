@@ -1,1 +1,1 @@
-# Inicializacao do pacote Python.
+"""LLM adapters used only for slot extraction at the edge."""

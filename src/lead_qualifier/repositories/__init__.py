@@ -1,1 +1,1 @@
-# Inicializacao do pacote Python.
+"""Repositories: the only layer that executes SQL against the database."""
