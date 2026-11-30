@@ -125,7 +125,11 @@ jobs:
       - name: Read expected version from pyproject.toml
         id: project
         run: |
-          echo "version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')" >> "$GITHUB_OUTPUT"
+          # A separate assignment lets `bash -e` abort here if parsing fails;
+          # a command substitution inside `echo` would swallow the error and
+          # surface later as a misleading version mismatch in the container.
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Verify package installed and importable in container
         env:
