@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **Docker smoke test in CI.** A CI job builds the image, starts the full Docker Compose stack, waits for `/health` and checks that the application package is installed in the container, so a Dockerfile that cannot run the API fails the build instead of going unnoticed ([#11](https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/issues/11)).
+- **Docker smoke test in CI.** A CI job builds the image, starts the full Docker Compose stack, waits for `/health` and checks that the application package is installed and importable in the container, so a Dockerfile that cannot run the API fails the build instead of going unnoticed ([#11](https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/issues/11)). The expected version is read from `pyproject.toml`, so a version bump needs no workflow change, and the job stops at that step if the version cannot be read ([#14](https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/pull/14)).
 
 ## [0.1.0] - 2026-10-30
 
