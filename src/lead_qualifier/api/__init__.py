@@ -1,1 +1,1 @@
-# Arquivo de inicializacao do pacote Python
+"""HTTP layer: FastAPI application, dependencies and health endpoints."""

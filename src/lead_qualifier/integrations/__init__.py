@@ -1,1 +1,1 @@
-# Inicializacao do pacote Python.
+"""Adapters for external services."""

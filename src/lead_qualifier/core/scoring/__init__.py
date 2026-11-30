@@ -1,1 +1,1 @@
-# Inicializacao do pacote Python.
+"""Scoring strategies used by the deterministic qualification engine."""
