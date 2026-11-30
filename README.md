@@ -363,6 +363,7 @@ Key architectural decisions are documented in [`docs/adr/`](docs/adr/):
 - [ADR 0004: Transaction Boundaries and LLM Calls](docs/adr/0004-transaction-boundaries-and-llm-calls.md) — Decoupled transaction boundaries, zero database locks during LLM inference, and transaction-scoped fail-closed tenant context.
 - [ADR 0005: Fail-Early Knockouts and Complete Qualification](docs/adr/0005-fail-early-knockout-and-complete-qualification.md) — Terminating dialogue immediately on knockout while requiring complete slot collection before qualification.
 - [ADR 0006: Rule Set Immutability via Database Trigger](docs/adr/0006-rule-set-immutability-via-database-trigger.md) — Enforcing immutable scoring rules and qualification thresholds at the database layer to ensure unalterable audit trails.
+- [ADR 0007: Extractive RAG with Approved Answers](docs/adr/0007-extractive-rag-with-approved-answers.md) — Answering lead questions with tenant-approved text found by vector search, without the LLM ever writing customer-facing replies.
 
 ---
 
