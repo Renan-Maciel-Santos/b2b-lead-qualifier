@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Docker smoke test in CI.** A CI job builds the image, starts the full Docker Compose stack, waits for `/health` and checks that the application package is installed in the container, so a Dockerfile that cannot run the API fails the build instead of going unnoticed ([#11](https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/issues/11)).
+
 ## [0.1.0] - 2026-10-30
 
 First release: a conversational B2B lead qualification service in which an LLM only extracts structured data from free text, while scoring, qualification and tenant isolation are enforced by deterministic Python and PostgreSQL.
