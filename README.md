@@ -16,7 +16,7 @@
 
 ![B2B Lead Qualifier Demonstration](docs/images/demo.gif)
 
-*To regenerate this demonstration GIF, run `uv run python scripts/record_demo_gif.py` with the API running.*
+*To regenerate this GIF and `docs/images/dashboard_mobile.png`, run the demo script (`scripts/demo.sh` or `scripts/demo.ps1`) against an empty demo tenant, then run `uv run python scripts/record_demo_gif.py` with the API running.*
 
 Run an automated end-to-end demonstration in which the demo tenant acts as a **marketing agency** scoring its own inbound leads, then inspect the results in the dashboard. Each lead is scored on two axes, **fit** (does this client suit the agency?) and **intent** (do they want to start now?), and ends in a tier with its own next step ([ADR 0009](docs/adr/0009-two-axis-scoring-with-tiers.md)):
 
