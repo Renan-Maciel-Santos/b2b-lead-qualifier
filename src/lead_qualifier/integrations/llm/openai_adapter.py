@@ -55,6 +55,10 @@ class OpenAIAdapter:
                             "Map user revenue mentions (e.g., 'faturamos 5 milhões por ano', 'abaixo de 500k', '10M+') "
                             "strictly to the normalized revenue_tier enum values: "
                             "'below_500k', '500k_to_2m', '2m_to_10m', or 'above_10m'. "
+                            "Map employee headcount mentions (e.g., 'somos 350 funcionários', "
+                            "'uma equipe de 8 pessoas', 'mais de 200 colaboradores') strictly to the "
+                            "normalized company_size enum values: 'solo' (1 person), 'small_2_to_10', "
+                            "'medium_11_to_50', 'large_51_to_200', or 'enterprise_above_200'. "
                             "If a slot is not explicitly mentioned by the lead, leave it null."
                         ),
                     },
