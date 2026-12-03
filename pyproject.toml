@@ -1,6 +1,6 @@
 [project]
 name = "b2b-lead-qualifier"
-version = "0.1.0"
+version = "0.2.0"
 description = "Conversational B2B lead qualification service: multi-tenant PostgreSQL 17 + pgvector, deterministic scoring core, FastAPI and LLM edge."
 readme = "README.md"
 authors = [
