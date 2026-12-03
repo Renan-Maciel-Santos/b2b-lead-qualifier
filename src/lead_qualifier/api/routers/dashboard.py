@@ -6,12 +6,12 @@ from typing import Annotated, Any
 import jinja2
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
-from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from lead_qualifier.core.database import get_db_pool, tenant_transaction
-from lead_qualifier.core.scoring.strategy import ScoringReasonModel, calculate_max_possible_score
 from lead_qualifier.core.tenant import TenantContext, require_scope
+from lead_qualifier.repositories.leads_repo import LeadsRepository
+from lead_qualifier.services.leads_service import LeadsService
 
 router = APIRouter(tags=["Dashboard"])
 
@@ -35,67 +35,11 @@ async def get_leads(
         tenant_ctx: Injected immutable tenant security context.
 
     Returns:
-        dict: List of evaluated lead records with structured reasons, score breakdown, and thresholds.
+        dict: Evaluated lead records with structured reasons, score breakdown, tier and thresholds.
     """
-    async with (
-        tenant_transaction(pool, tenant_ctx) as conn,
-        conn.cursor(row_factory=dict_row) as cur,
-    ):
-        await cur.execute(
-            """
-            SELECT
-                sr.id,
-                sr.phone_number,
-                sr.final_score,
-                sr.is_qualified,
-                sr.audit_trail,
-                sr.created_at,
-                COALESCE(srs.qualification_threshold, 50) AS qualification_threshold,
-                COALESCE(srs.rules, '[]'::jsonb) AS rules
-            FROM scoring_results sr
-            LEFT JOIN scoring_rule_sets srs
-                ON srs.id = sr.rule_set_id AND srs.tenant_id = sr.tenant_id
-            ORDER BY sr.created_at DESC
-            LIMIT 100
-            """
-        )
-        leads = await cur.fetchall()
-
-        # Validate structured reasons and calculate max_possible_score from the applied rule set
-        for lead in leads:
-            rules = lead.pop("rules", [])
-            lead["max_possible_score"] = calculate_max_possible_score(
-                rules if isinstance(rules, list) else []
-            )
-
-            raw_reasons = lead.pop("audit_trail", [])
-            validated_reasons: list[dict[str, Any]] = []
-
-            if isinstance(raw_reasons, list):
-                for item in raw_reasons:
-                    if isinstance(item, dict):
-                        try:
-                            reason_obj = ScoringReasonModel.model_validate(item)
-                            validated_reasons.append(reason_obj.model_dump())
-                        except Exception:
-                            continue
-                    elif isinstance(item, str):
-                        # Graceful handling for legacy test data
-                        validated_reasons.append(
-                            {
-                                "rule_type": "exact_match",
-                                "field": "legacy",
-                                "value": item,
-                                "points": 0,
-                            }
-                        )
-
-            lead["reasons"] = validated_reasons
-            lead["id"] = str(lead["id"])
-            if hasattr(lead["created_at"], "isoformat"):
-                lead["created_at"] = lead["created_at"].isoformat()
-
-        return {"leads": leads}
+    async with tenant_transaction(pool, tenant_ctx) as conn:
+        leads = await LeadsService(LeadsRepository(conn)).list_leads()
+    return {"leads": leads}
 
 
 @router.get("/dashboard", response_class=HTMLResponse)
