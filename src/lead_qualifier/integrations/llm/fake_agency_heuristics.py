@@ -40,11 +40,30 @@ TIMEFRAME_KEYWORDS: tuple[tuple[StartTimeframe, tuple[str, ...]], ...] = (
     (StartTimeframe.LATER, ("ano que vem", "segundo semestre", "mais para frente")),
     (
         StartTimeframe.WITHIN_3_MONTHS,
-        ("próximos meses", "proximos meses", "3 meses", "três meses", "próximo mês", "trimestre"),
+        (
+            "próximos meses",
+            "proximos meses",
+            "3 meses",
+            "três meses",
+            "tres meses",
+            "próximo mês",
+            "proximo mes",
+            "trimestre",
+        ),
     ),
     (
         StartTimeframe.THIS_MONTH,
-        ("este mês", "esse mês", "agora", "imediat", "o quanto antes", "urgente", "semana que vem"),
+        (
+            "este mês",
+            "este mes",
+            "esse mês",
+            "esse mes",
+            "agora",
+            "imediat",
+            "o quanto antes",
+            "urgente",
+            "semana que vem",
+        ),
     ),
 )
 
@@ -55,11 +74,23 @@ TRIGGER_WORDS = (
     "black friday",
     "natal",
     "dia das mães",
+    "dia das maes",
     "trocar de agência",
+    "trocar de agencia",
     "agência atual",
+    "agencia atual",
 )
-REFERRAL_WORDS = ("indicação", "indicacao", "indicou", "indicado", "me recomendou")
-AGENCY_BEFORE_WORDS = ("agência anterior", "agência atual", "outra agência", "já trabalhamos com")
+REFERRAL_WORDS = ("indicação", "indicacao", "indicou", "indicado", "indicada", "me recomendou")
+AGENCY_BEFORE_WORDS = (
+    "agência anterior",
+    "agencia anterior",
+    "agência atual",
+    "agencia atual",
+    "outra agência",
+    "outra agencia",
+    "já trabalhamos com",
+    "ja trabalhamos com",
+)
 NO_AGENCY_BEFORE_WORDS = ("nunca trabalhamos com agência", "primeira vez com agência")
 INDIVIDUAL_WORDS = (
     "aniversário",

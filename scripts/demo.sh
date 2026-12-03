@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # B2B Lead Qualifier - End-to-End Demonstration Script (Bash)
-# Simulates 3 real business scenarios according to active scoring rules:
-#   1. Qualified Lead: CEO + 350 employees (80 pts >= 50 cutoff)
-#   2. Not Qualified Lead: Gerente + 40 employees (35 pts < 50 cutoff)
-#   3. Disqualified Lead (Knockout): Estudante (Immediate disqualification)
+# Simulates four leads of a marketing agency against the demo rule set version 3 (ADR 0009):
+#   A. E-commerce owner, R$ 15k/month in ads, starting this month (Black Friday) -> tier A
+#   B. Dental clinic director, R$ 30k/month, only researching                    -> tier B
+#   C. Referred manager, R$ 2k/month, wants to start now; the assistant asks the
+#      segment because it could still move the lead to tier A                     -> tier C
+#   X. Personal request (birthday artwork)                                        -> knockout
 
 set -euo pipefail
 
@@ -11,7 +13,7 @@ API_BASE_URL="${1:-http://127.0.0.1:8000}"
 API_KEY="${2:-${API_KEY:-b2b_live_demo_acme_111111111111111111111111}}"
 
 echo "================================================================================"
-echo " B2B Lead Qualifier - End-to-End Interactive Demonstration (3 Scenarios)"
+echo " B2B Lead Qualifier - End-to-End Demonstration (marketing agency, 4 leads)"
 echo " Target API: $API_BASE_URL"
 echo "================================================================================"
 echo ""
@@ -27,68 +29,64 @@ format_json() {
     fi
 }
 
-# 1. Healthcheck
-echo "[1/5] Checking API Health..."
+# Sends one lead message and prints the assistant reply and the new state
+send_turn() {
+    local phone="$1"
+    local text="$2"
+    local message_id="demo_$(date +%s%N)_$RANDOM"
+    local payload
+    payload=$(python3 -c 'import json, sys; print(json.dumps({"message_id": sys.argv[1], "phone_number": sys.argv[2], "user_message": sys.argv[3]}))' "$message_id" "$phone" "$text")
+    local response
+    response=$(curl -s -X POST "$API_BASE_URL/v1/conversations/turns" \
+        -H "Authorization: Bearer $API_KEY" \
+        -H "Content-Type: application/json" \
+        -d "$payload")
+    echo "   Lead:       $text"
+    echo "$response" | python3 -c 'import json, sys; r = json.load(sys.stdin); print("   Assistant:  " + r["reply_message"]); print("   State:      " + r["current_state"])'
+}
+
+echo "[1/6] Checking API Health..."
 if ! curl -s -f "$API_BASE_URL/health" > /dev/null; then
     echo "   ERROR: API is unreachable at $API_BASE_URL. Make sure the server is running."
     exit 1
 fi
-HEALTH=$(curl -s "$API_BASE_URL/health")
-echo "   Response:"
-echo "$HEALTH" | format_json
+curl -s "$API_BASE_URL/health" | format_json
 echo ""
 
-# 2. Scenario 1: Qualified Lead (+5511999991111) - CEO + 350 employees
-echo "[2/5] Simulating Lead 1 (Expected: QUALIFIED - 80 pts)..."
-MSG_1A="demo_msg_1a_$(date +%s)_$RANDOM"
-curl -s -X POST "$API_BASE_URL/v1/conversations/turns" \
-    -H "Authorization: Bearer $API_KEY" \
-    -H "Content-Type: application/json" \
-    -d "{\"message_id\": \"$MSG_1A\", \"phone_number\": \"+5511999991111\", \"user_message\": \"Ola! Sou CEO de uma empresa de tecnologia.\"}" > /dev/null
-
-MSG_1B="demo_msg_1b_$(date +%s)_$RANDOM"
-RES_1B=$(curl -s -X POST "$API_BASE_URL/v1/conversations/turns" \
-    -H "Authorization: Bearer $API_KEY" \
-    -H "Content-Type: application/json" \
-    -d "{\"message_id\": \"$MSG_1B\", \"phone_number\": \"+5511999991111\", \"user_message\": \"Somos 350 funcionarios.\"}")
-echo "   Turn 2 Output:"
-echo "$RES_1B" | format_json
+echo "[2/6] Lead A (+5511999991111) - expected tier A: call today"
+send_turn "+5511999991111" "Oi! Sou dona de um e-commerce de cosméticos e quero gestão de anúncios."
+send_turn "+5511999991111" "Investimos uns 15 mil por mês em anúncios."
+send_turn "+5511999991111" "Queremos começar este mês, por causa da Black Friday."
 echo ""
 
-# 3. Scenario 2: Insufficient Score (+5511999992222) - Gerente + 40 employees
-echo "[3/5] Simulating Lead 2 (Expected: NOT_QUALIFIED - 35 pts)..."
-MSG_2A="demo_msg_2a_$(date +%s)_$RANDOM"
-curl -s -X POST "$API_BASE_URL/v1/conversations/turns" \
-    -H "Authorization: Bearer $API_KEY" \
-    -H "Content-Type: application/json" \
-    -d "{\"message_id\": \"$MSG_2A\", \"phone_number\": \"+5511999992222\", \"user_message\": \"Ola, sou gerente de projetos.\"}" > /dev/null
-
-MSG_2B="demo_msg_2b_$(date +%s)_$RANDOM"
-RES_2B=$(curl -s -X POST "$API_BASE_URL/v1/conversations/turns" \
-    -H "Authorization: Bearer $API_KEY" \
-    -H "Content-Type: application/json" \
-    -d "{\"message_id\": \"$MSG_2B\", \"phone_number\": \"+5511999992222\", \"user_message\": \"Somos uns 40 colaboradores.\"}")
-echo "   Turn 2 Output:"
-echo "$RES_2B" | format_json
+echo "[3/6] Lead B (+5511999992222) - expected tier B: nurture"
+send_turn "+5511999992222" "Sou diretora de uma clínica odontológica, procuro alguém para as redes sociais."
+send_turn "+5511999992222" "Hoje investimos R\$ 30.000 por mês em mídia."
+send_turn "+5511999992222" "Estamos só pesquisando por enquanto."
 echo ""
 
-# 4. Scenario 3: Knockout Disqualification (+5511999993333) - Estudante
-echo "[4/5] Simulating Lead 3 (Expected: DISQUALIFIED by Knockout)..."
-MSG_3A="demo_msg_3a_$(date +%s)_$RANDOM"
-RES_3A=$(curl -s -X POST "$API_BASE_URL/v1/conversations/turns" \
-    -H "Authorization: Bearer $API_KEY" \
-    -H "Content-Type: application/json" \
-    -d "{\"message_id\": \"$MSG_3A\", \"phone_number\": \"+5511999993333\", \"user_message\": \"Ola, sou estudante universitario e gostaria de conhecer.\"}")
-echo "   Turn 1 Output (Terminal Knockout):"
-echo "$RES_3A" | format_json
+echo "[4/6] Lead C (+5511999993333) - expected tier C: smaller package"
+send_turn "+5511999993333" "Sou gerente, preciso de tráfego pago. Fui indicado por um cliente de vocês."
+send_turn "+5511999993333" "A gente investe uns 2 mil por mês em anúncios."
+send_turn "+5511999993333" "Queremos começar agora."
+send_turn "+5511999993333" "Temos uma pizzaria."
 echo ""
 
-# 5. Fetch evaluated leads from API
-echo "[5/5] Fetching Evaluated Leads from GET /v1/leads..."
-LEADS_RES=$(curl -s -X GET "$API_BASE_URL/v1/leads" \
-    -H "Authorization: Bearer $API_KEY")
-echo "   Formatted Leads Payload (JSON):"
-echo "$LEADS_RES" | format_json
+echo "[5/6] Lead X (+5511999994444) - expected knockout"
+send_turn "+5511999994444" "Queria uma arte para o aniversário da minha filha."
+echo ""
+
+echo "[6/6] Scored leads from GET /v1/leads..."
+curl -s "$API_BASE_URL/v1/leads" -H "Authorization: Bearer $API_KEY" | python3 -c '
+import json, sys
+for lead in json.load(sys.stdin)["leads"]:
+    tier = lead.get("tier") or "-"
+    print("   {}  tier {}  fit {}  intent {}  confidence {}".format(
+        lead["phone_number"], tier, lead.get("fit_score"), lead.get("intent_score"), lead.get("confidence")))
+    for reason in lead["reasons"]:
+        label = "KNOCKOUT" if reason["rule_type"] == "knockout" else "+{} {}".format(reason["points"], reason.get("dimension") or "")
+        print("      [{}] {} = {}".format(label, reason["field"], reason["value"]))
+'
 echo ""
 
 echo "================================================================================"
