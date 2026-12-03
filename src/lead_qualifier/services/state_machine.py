@@ -8,8 +8,6 @@ from lead_qualifier.core.exceptions import ActiveRuleSetNotFoundError
 from lead_qualifier.core.logger import logger
 from lead_qualifier.core.masking import mask_phone_number
 from lead_qualifier.core.messages import (
-    ASK_REVENUE_REPLY,
-    ASK_ROLE_REPLY,
     CONVERSATION_FINISHED_REPLY,
     DISQUALIFIED_REPLY,
     NOT_QUALIFIED_REPLY,
@@ -17,6 +15,7 @@ from lead_qualifier.core.messages import (
 )
 from lead_qualifier.core.schemas.conversation import TurnRequest, TurnResponse
 from lead_qualifier.core.scoring.strategy import parse_rule_set_config
+from lead_qualifier.core.slot_questions import ASKABLE_SLOTS
 from lead_qualifier.domain.ports import LLMAdapterPort, UnitOfWorkFactory
 from lead_qualifier.repositories.conversation_repo import ConversationRepository
 from lead_qualifier.services.scoring_service import ScoringService
@@ -224,21 +223,10 @@ class StateMachineService:
 
                 # Branch 3: Missing required slot(s) -> ask next missing slot in configured order
                 else:
-                    next_slot = missing_slots[0]
-                    if next_slot in ("revenue_tier", "revenue"):
-                        new_state = ConversationState.AWAITING_REVENUE
-                        reply = ASK_REVENUE_REPLY
-                    elif next_slot == "role":
-                        new_state = ConversationState.AWAITING_ROLE
-                        reply = ASK_ROLE_REPLY
-                    else:
-                        candidate_state = f"AWAITING_{next_slot.upper()}"
-                        new_state = (
-                            ConversationState(candidate_state)
-                            if candidate_state in ConversationState._value2member_map_
-                            else ConversationState.AWAITING_ROLE
-                        )
-                        reply = f"Por favor, informe seu {next_slot}."
+                    # Rule set parsing guarantees every required slot is askable (ADR 0008)
+                    slot_question = ASKABLE_SLOTS[missing_slots[0]]
+                    new_state = slot_question.state
+                    reply = slot_question.question
                     is_finished = False
                     # Do not save scoring_result until a final terminal state is reached
 

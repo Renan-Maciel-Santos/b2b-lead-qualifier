@@ -8,7 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Company size as a required slot.** The assistant can now ask how many people work at the lead's company, through a new `AWAITING_COMPANY_SIZE` state, and the extractors (OpenAI and the offline fake) map headcount mentions to `CompanySize` ([ADR 0008](docs/adr/0008-company-size-required-revenue-optional.md)).
+- **Demo rule set version 2.** Requires role and company size; revenue is no longer asked for but still adds points when volunteered, and its knockout still applies. Version 1 stays in the seed, inactive.
 - **Docker smoke test in CI.** A CI job builds the image, starts the full Docker Compose stack, waits for `/health` and checks that the application package is installed and importable in the container, so a Dockerfile that cannot run the API fails the build instead of going unnoticed ([#11](https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/issues/11)). The expected version is read from `pyproject.toml`, so a version bump needs no workflow change, and the job stops at that step if the version cannot be read ([#14](https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/pull/14)).
+
+### Changed
+
+- **Askable slots are an explicit registry.** The state machine looks up the question for the next missing slot instead of using an `if`/`elif` chain with a generic fallback, and rule sets that require a slot the assistant cannot ask for are rejected when parsed.
+
+### Fixed
+
+- Assistant replies are written with Portuguese accents.
+- The offline extractor no longer reads a headcount such as "mais de 100 funcionários" as revenue above 10M.
 
 ## [0.1.0] - 2026-10-30
 

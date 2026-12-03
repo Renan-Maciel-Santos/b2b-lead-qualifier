@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # B2B Lead Qualifier - End-to-End Demonstration Script (Bash)
 # Simulates 3 real business scenarios according to active scoring rules:
-#   1. Qualified Lead: CEO + 5M revenue (85 pts >= 50 cutoff)
-#   2. Not Qualified Lead: Gerente + 1M revenue (25 pts < 50 cutoff)
+#   1. Qualified Lead: CEO + 350 employees (80 pts >= 50 cutoff)
+#   2. Not Qualified Lead: Gerente + 40 employees (35 pts < 50 cutoff)
 #   3. Disqualified Lead (Knockout): Estudante (Immediate disqualification)
 
 set -euo pipefail
@@ -38,8 +38,8 @@ echo "   Response:"
 echo "$HEALTH" | format_json
 echo ""
 
-# 2. Scenario 1: Qualified Lead (+5511999991111) - CEO + 5M/year
-echo "[2/5] Simulating Lead 1 (Expected: QUALIFIED - 85 pts)..."
+# 2. Scenario 1: Qualified Lead (+5511999991111) - CEO + 350 employees
+echo "[2/5] Simulating Lead 1 (Expected: QUALIFIED - 80 pts)..."
 MSG_1A="demo_msg_1a_$(date +%s)_$RANDOM"
 curl -s -X POST "$API_BASE_URL/v1/conversations/turns" \
     -H "Authorization: Bearer $API_KEY" \
@@ -50,24 +50,24 @@ MSG_1B="demo_msg_1b_$(date +%s)_$RANDOM"
 RES_1B=$(curl -s -X POST "$API_BASE_URL/v1/conversations/turns" \
     -H "Authorization: Bearer $API_KEY" \
     -H "Content-Type: application/json" \
-    -d "{\"message_id\": \"$MSG_1B\", \"phone_number\": \"+5511999991111\", \"user_message\": \"Nosso faturamento anual fica em torno de 5 milhoes ao ano.\"}")
+    -d "{\"message_id\": \"$MSG_1B\", \"phone_number\": \"+5511999991111\", \"user_message\": \"Somos 350 funcionarios.\"}")
 echo "   Turn 2 Output:"
 echo "$RES_1B" | format_json
 echo ""
 
-# 3. Scenario 2: Insufficient Score (+5511999992222) - Gerente + 1M/year
-echo "[3/5] Simulating Lead 2 (Expected: NOT_QUALIFIED - 25 pts)..."
+# 3. Scenario 2: Insufficient Score (+5511999992222) - Gerente + 40 employees
+echo "[3/5] Simulating Lead 2 (Expected: NOT_QUALIFIED - 35 pts)..."
 MSG_2A="demo_msg_2a_$(date +%s)_$RANDOM"
 curl -s -X POST "$API_BASE_URL/v1/conversations/turns" \
     -H "Authorization: Bearer $API_KEY" \
     -H "Content-Type: application/json" \
-    -d "{\"message_id\": \"$MSG_2A\", \"phone_number\": \"+5511999992222\", \"user_message\": \"Ola, sou Gerente de projetos.\"}" > /dev/null
+    -d "{\"message_id\": \"$MSG_2A\", \"phone_number\": \"+5511999992222\", \"user_message\": \"Ola, sou gerente de projetos.\"}" > /dev/null
 
 MSG_2B="demo_msg_2b_$(date +%s)_$RANDOM"
 RES_2B=$(curl -s -X POST "$API_BASE_URL/v1/conversations/turns" \
     -H "Authorization: Bearer $API_KEY" \
     -H "Content-Type: application/json" \
-    -d "{\"message_id\": \"$MSG_2B\", \"phone_number\": \"+5511999992222\", \"user_message\": \"Nosso faturamento atual e de 1 milhao por ano.\"}")
+    -d "{\"message_id\": \"$MSG_2B\", \"phone_number\": \"+5511999992222\", \"user_message\": \"Somos uns 40 colaboradores.\"}")
 echo "   Turn 2 Output:"
 echo "$RES_2B" | format_json
 echo ""

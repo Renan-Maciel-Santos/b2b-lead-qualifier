@@ -20,8 +20,8 @@
 
 Run an automated end-to-end interactive demonstration simulating three distinct business qualification scenarios and inspect the live evaluation results in the dashboard:
 
-1. **Qualified Lead:** CEO role (+50 pts) and revenue tier 2M–10M (+35 pts) achieving 85 pts (>= 50 cutoff).
-2. **Not Qualified Lead (Score Deficit):** Gerente role (+25 pts) and revenue tier 500k–2M (+0 pts) achieving 25 pts (< 50 cutoff).
+1. **Qualified Lead:** CEO role (+50 pts) at a company with 350 employees (+30 pts) achieving 80 pts (>= 50 cutoff).
+2. **Not Qualified Lead (Score Deficit):** Gerente role (+25 pts) at a company with about 40 employees (+10 pts) achieving 35 pts (< 50 cutoff).
 3. **Disqualified Lead (Knockout):** Student role triggering an immediate fail-early knockout in turn 1 (0 pts).
 
 ### Quick Demo Run
@@ -153,7 +153,7 @@ Lead scoring evaluates extracted lead attributes against data-driven rules store
 
 - **Knockout Rules (`KnockoutStrategy`):** Immediate disqualification on prohibited attributes (e.g., students, unsupported regions). Returns a typed `StrategyResult(is_knockout=True)` that halts evaluation early and terminates dialogue immediately (fail-early).
 - **Exact Match Rules (`ExactMatchStrategy`):** Cumulative point allocation based on validated values (e.g., job role, revenue bracket).
-- **Fail-Early Knockout vs. Complete Qualification (ADR 0005):** Knockout rules terminate the conversation immediately at any turn (`DISQUALIFIED`). Conversely, positive qualification (`QUALIFIED` or `NOT_QUALIFIED`) can only be decided after **all required slots** configured in `required_slots` have been collected. This prevents high-scoring attributes (like a CEO title) from prematurely bypassing knockout checks on uncollected attributes (like minimum revenue).
+- **Fail-Early Knockout vs. Complete Qualification (ADR 0005):** Knockout rules terminate the conversation immediately at any turn (`DISQUALIFIED`). Conversely, positive qualification (`QUALIFIED` or `NOT_QUALIFIED`) can only be decided after **all required slots** configured in `required_slots` have been collected. This prevents high-scoring attributes (like a CEO title) from prematurely bypassing checks on attributes not collected yet (like company size, or minimum revenue for tenants that require it).
 - **Auditability:** Evaluation produces an immutable `ScoringResult(final_score, is_qualified, is_knocked_out, reasons)` stored in `scoring_results` only when a terminal state is reached, referencing the exact rule set version used.
 - **Schema Validation:** Rule definitions loaded from database JSONB are strictly validated via Pydantic discriminated unions (`KnockoutRuleModel`, `ExactMatchRuleModel`), preventing runtime failures on malformed rules.
 
@@ -167,12 +167,16 @@ Lead scoring evaluates extracted lead attributes against data-driven rules store
 | **Exact Match** | `role` | `"CEO"` | **+50 points** |
 | **Exact Match** | `role` | `"Diretor"` | **+40 points** |
 | **Exact Match** | `role` | `"Gerente"` | **+25 points** |
-| **Exact Match** | `revenue_tier` | `"2m_to_10m"` | **+35 points** |
-| **Exact Match** | `revenue_tier` | `"above_10m"` | **+50 points** |
 | **Exact Match** | `company_size` | `"enterprise_above_200"` | **+30 points** |
+| **Exact Match** | `company_size` | `"large_51_to_200"` | **+20 points** |
+| **Exact Match** | `company_size` | `"medium_11_to_50"` | **+10 points** |
+| **Exact Match** | `revenue_tier` | `"2m_to_10m"` | **+35 points** (optional bonus) |
+| **Exact Match** | `revenue_tier` | `"above_10m"` | **+50 points** (optional bonus) |
 
 *Default qualification threshold: 50 points.*
-*Mandatory required slots: `["role", "revenue_tier"]`.*
+*Mandatory required slots: `["role", "company_size"]` (demo rule set version 2, [ADR 0008](docs/adr/0008-company-size-required-revenue-optional.md)).*
+*Revenue is never asked for, because few leads disclose it in a first conversation. It still adds points when the lead volunteers it, and the `below_500k` knockout still applies.*
+*Which slots are required is per-tenant configuration; a rule set may only require slots the assistant has a question for (`role`, `company_size`, `revenue_tier`).*
 
 ---
 
@@ -193,34 +197,34 @@ Content-Type: application/json
 {
   "message_id": "wamid.HBgLMjU1NDk5OTk5ODg4OAA=",
   "phone_number": "+5511999998888",
-  "user_message": "Ola! Sou CEO de uma empresa de tecnologia."
+  "user_message": "Olá! Sou CEO de uma empresa de tecnologia."
 }
 ```
 
 **Response Payload:**
 ```json
 {
-  "reply_message": "Entendido! E qual a media de faturamento anual ou mensal da sua empresa atualmente?",
-  "current_state": "AWAITING_REVENUE",
+  "reply_message": "Entendido! E quantas pessoas trabalham na sua empresa hoje? Pode ser uma faixa: até 10, de 11 a 50, de 51 a 200 ou mais de 200.",
+  "current_state": "AWAITING_COMPANY_SIZE",
   "is_finished": false
 }
 ```
 
-#### Turn 2: Lead provides annual revenue bracket (Revenue Tier)
+#### Turn 2: Lead provides company headcount (Company Size)
 
 **Request Payload:**
 ```json
 {
   "message_id": "wamid.HBgLMjU1NDk5OTk5ODg4OAE=",
   "phone_number": "+5511999998888",
-  "user_message": "Nosso faturamento anual fica em torno de 5 milhoes ao ano."
+  "user_message": "Somos 350 funcionários."
 }
 ```
 
 **Response Payload:**
 ```json
 {
-  "reply_message": "Excelente! Seu perfil se encaixa perfeitamente nas solucoes da nossa plataforma. Um executivo de contas entrara em contato!",
+  "reply_message": "Excelente! Seu perfil se encaixa perfeitamente nas soluções da nossa plataforma. Um executivo de contas entrará em contato!",
   "current_state": "QUALIFIED",
   "is_finished": true
 }
@@ -364,6 +368,7 @@ Key architectural decisions are documented in [`docs/adr/`](docs/adr/):
 - [ADR 0005: Fail-Early Knockouts and Complete Qualification](docs/adr/0005-fail-early-knockout-and-complete-qualification.md) — Terminating dialogue immediately on knockout while requiring complete slot collection before qualification.
 - [ADR 0006: Rule Set Immutability via Database Trigger](docs/adr/0006-rule-set-immutability-via-database-trigger.md) — Enforcing immutable scoring rules and qualification thresholds at the database layer to ensure unalterable audit trails.
 - [ADR 0007: Extractive RAG with Approved Answers](docs/adr/0007-extractive-rag-with-approved-answers.md) — Answering lead questions with tenant-approved text found by vector search, without the LLM ever writing customer-facing replies.
+- [ADR 0008: Company Size as a Required Slot, Revenue as an Optional Bonus](docs/adr/0008-company-size-required-revenue-optional.md) — Qualifying leads without asking for revenue, and rejecting rule sets that require a slot the assistant cannot ask for.
 
 ---
 
