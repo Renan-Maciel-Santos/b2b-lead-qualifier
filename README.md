@@ -18,11 +18,12 @@
 
 *To regenerate this demonstration GIF, run `uv run python scripts/record_demo_gif.py` with the API running.*
 
-Run an automated end-to-end interactive demonstration simulating three distinct business qualification scenarios and inspect the live evaluation results in the dashboard:
+Run an automated end-to-end demonstration in which the demo tenant acts as a **marketing agency** scoring its own inbound leads, then inspect the results in the dashboard. Each lead is scored on two axes, **fit** (does this client suit the agency?) and **intent** (do they want to start now?), and ends in a tier with its own next step ([ADR 0009](docs/adr/0009-two-axis-scoring-with-tiers.md)):
 
-1. **Qualified Lead:** CEO role (+50 pts) at a company with 350 employees (+30 pts) achieving 80 pts (>= 50 cutoff).
-2. **Not Qualified Lead (Score Deficit):** Gerente role (+25 pts) at a company with about 40 employees (+10 pts) achieving 35 pts (< 50 cutoff).
-3. **Disqualified Lead (Knockout):** Student role triggering an immediate fail-early knockout in turn 1 (0 pts).
+1. **Tier A, call today:** e-commerce owner investing R$ 15k/month in ads, starting this month because of Black Friday (fit 90, intent 50).
+2. **Tier B, nurture:** dental clinic director investing R$ 30k/month who is only researching (fit 100, intent 0).
+3. **Tier C, smaller package:** referred manager with R$ 2k/month who wants to start now (fit 40, intent 50). The assistant asks one extra question, the segment, because a strong segment could still move the lead to tier A.
+4. **Knockout:** a personal request (birthday artwork) ends the conversation in the first message.
 
 ### Quick Demo Run
 
@@ -127,7 +128,8 @@ The system applies defense-in-depth across the API, database, and presentation l
 - API keys are hashed using **SHA-256** prior to storage in `core.api_keys`. Raw keys are never stored in the database.
 - Keys enforce granular scopes (`scopes text[]`):
   - `webhook:write`: Required to process conversation turns via `POST /v1/conversations/turns`.
-  - `leads:read`: Required to inspect leads and state via `GET /v1/leads` and `/dashboard`.
+  - `leads:read`: Required to inspect leads and state via `GET /v1/leads`, `/dashboard` and `GET /v1/reports/calibration`.
+  - `leads:write`: Required to record real outcomes via `POST /v1/leads/{id}/outcome`.
 - Routes validate authorization via a reusable dependency: `require_scope("webhook:write")`. Requests with missing or insufficient scopes fail closed with `403 Forbidden`.
 - Endpoints use uniform paths, deriving tenant context and scopes entirely from the verified API key.
 
@@ -153,11 +155,36 @@ Lead scoring evaluates extracted lead attributes against data-driven rules store
 
 - **Knockout Rules (`KnockoutStrategy`):** Immediate disqualification on prohibited attributes (e.g., students, unsupported regions). Returns a typed `StrategyResult(is_knockout=True)` that halts evaluation early and terminates dialogue immediately (fail-early).
 - **Exact Match Rules (`ExactMatchStrategy`):** Cumulative point allocation based on validated values (e.g., job role, revenue bracket).
+- **List and Range Rules (`AnyOfStrategy`, `RangeStrategy`):** Points when a value is one of several (the agency's strong niches) or a number falls within inclusive bounds (monthly ad spend between R$ 5k and R$ 20k). Knockouts accept the same list and range forms.
+- **Conditional Rules (`when`):** Any rule can apply only when other slots have given values, e.g. a minimum ad spend that only matters when the lead wants paid traffic management.
+- **Two Axes and Tiers (ADR 0009):** Rules count towards `fit` (default) or `intent`. A rule set with a `scoring_config` caps each axis and maps the two scores to a tier: **A** (fit and intent: sales calls now), **B** (fit only: nurture), **C** (intent only: smaller offer), **D** (neither: polite close). Each tier has its own reviewed reply. Rule sets without `scoring_config` keep the single threshold.
+- **Confidence:** Every result records the share of point-awarding slots that were known and which were not, so "weak lead" and "lead we know little about" are told apart.
+- **Impact-Driven Questions:** With `"question_strategy": "impact"`, after the required slots the assistant asks an optional slot only if some answer could change the tier or knock the lead out, within `max_questions`, and never repeats a question. The choice is computed from the rules, not by the LLM.
+- **Real Outcomes and Calibration:** `POST /v1/leads/{id}/outcome` records whether a scored lead became a client; `GET /v1/reports/calibration` returns win rates per tier and per rule against the overall rate, with counts and an `enough_data` flag (30+ outcomes).
 - **Fail-Early Knockout vs. Complete Qualification (ADR 0005):** Knockout rules terminate the conversation immediately at any turn (`DISQUALIFIED`). Conversely, positive qualification (`QUALIFIED` or `NOT_QUALIFIED`) can only be decided after **all required slots** configured in `required_slots` have been collected. This prevents high-scoring attributes (like a CEO title) from prematurely bypassing checks on attributes not collected yet (like company size, or minimum revenue for tenants that require it).
 - **Auditability:** Evaluation produces an immutable `ScoringResult(final_score, is_qualified, is_knocked_out, reasons)` stored in `scoring_results` only when a terminal state is reached, referencing the exact rule set version used.
-- **Schema Validation:** Rule definitions loaded from database JSONB are strictly validated via Pydantic discriminated unions (`KnockoutRuleModel`, `ExactMatchRuleModel`), preventing runtime failures on malformed rules.
+- **Schema Validation:** Rule definitions and `scoring_config` loaded from database JSONB are strictly validated via Pydantic discriminated unions (`KnockoutRuleModel`, `ExactMatchRuleModel`, `AnyOfRuleModel`, `RangeRuleModel`), preventing runtime failures on malformed rules.
 
-### Example Scoring Matrix (Demo Tenant Rules)
+### Marketing Agency Rule Set (Demo Version 3, Active)
+
+Required slots: `service_interest`, `monthly_ad_spend`, `start_timeframe`. Each axis is capped at 100; tier thresholds are fit 50 and intent 30. Optional questions by impact, up to 4 questions per conversation.
+
+| Axis | Signal | Points / Action |
+|---|---|---|
+| Knockout | Personal request (`is_individual`) or role student/intern | **Immediate Disqualification** |
+| Knockout | Monthly ad spend below R$ 1,000 **when** the service is paid traffic | **Immediate Disqualification** |
+| Fit | Monthly ad spend R$ 1k–5k / R$ 5k–20k / R$ 20k+ | +10 / +25 / +35 |
+| Fit | Segment: e-commerce, health or education / B2B services or real estate | +25 / +10 |
+| Fit | Service: paid traffic, social media or SEO / website or branding | +20 / +5 |
+| Fit | Role: CEO, director or partner / manager | +20 / +10 |
+| Intent | Starting this month / within three months | +30 / +15 |
+| Intent | Concrete trigger (launch, seasonal date, changing agency) | +20 |
+| Intent | Came by referral | +20 |
+| Intent | Worked with an agency before | +10 |
+
+### Previous Demo Rule Sets (Versions 1 and 2, Inactive)
+
+Kept in the seed so past scores stay explainable (rule sets are immutable, ADR 0006).
 
 | Rule Type | Evaluated Field | Value / Condition | Points / Action |
 |---|---|---|---|
@@ -174,9 +201,9 @@ Lead scoring evaluates extracted lead attributes against data-driven rules store
 | **Exact Match** | `revenue_tier` | `"above_10m"` | **+50 points** (optional bonus) |
 
 *Default qualification threshold: 50 points.*
-*Mandatory required slots: `["role", "company_size"]` (demo rule set version 2, [ADR 0008](docs/adr/0008-company-size-required-revenue-optional.md)).*
+*Version 2 required slots: `["role", "company_size"]` ([ADR 0008](docs/adr/0008-company-size-required-revenue-optional.md)).*
 *Revenue is never asked for, because few leads disclose it in a first conversation. It still adds points when the lead volunteers it, and the `below_500k` knockout still applies.*
-*Which slots are required is per-tenant configuration; a rule set may only require slots the assistant has a question for (`role`, `company_size`, `revenue_tier`).*
+*Which slots are required is per-tenant configuration; a rule set may only require slots the assistant has a question for (`role`, `company_size`, `revenue_tier`, `service_interest`, `monthly_ad_spend`, `start_timeframe`, `segment`).*
 
 ---
 
@@ -227,6 +254,29 @@ Content-Type: application/json
   "reply_message": "Excelente! Seu perfil se encaixa perfeitamente nas soluções da nossa plataforma. Um executivo de contas entrará em contato!",
   "current_state": "QUALIFIED",
   "is_finished": true
+}
+```
+
+The example above uses a single-threshold rule set (version 2). With the agency rule set the assistant asks about the service, the monthly ad spend and the start date instead, and the final reply depends on the tier.
+
+### Outcome and Calibration Endpoints
+
+```http
+POST /v1/leads/{scoring_result_id}/outcome
+Authorization: Bearer b2b_live_key_with_leads_write
+Content-Type: application/json
+
+{"outcome": "won", "reason": "Signed the paid traffic plan"}
+```
+
+Returns `201` with the stored outcome, `404` if the result does not exist for the tenant, and `409` if an outcome was already recorded (outcomes are append-only). `GET /v1/reports/calibration` returns:
+
+```json
+{
+  "overall": {"leads": 4, "with_outcome": 1, "won": 1, "win_rate": 1.0},
+  "by_tier": [{"tier": "A", "leads": 1, "with_outcome": 1, "won": 1, "win_rate": 1.0}],
+  "by_rule": [{"rule_type": "any_of", "field": "segment", "value": "ecommerce", "leads": 1, "with_outcome": 1, "won": 1, "win_rate": 1.0, "lift": 0.0}],
+  "enough_data": false
 }
 ```
 
@@ -369,6 +419,7 @@ Key architectural decisions are documented in [`docs/adr/`](docs/adr/):
 - [ADR 0006: Rule Set Immutability via Database Trigger](docs/adr/0006-rule-set-immutability-via-database-trigger.md) — Enforcing immutable scoring rules and qualification thresholds at the database layer to ensure unalterable audit trails.
 - [ADR 0007: Extractive RAG with Approved Answers](docs/adr/0007-extractive-rag-with-approved-answers.md) — Answering lead questions with tenant-approved text found by vector search, without the LLM ever writing customer-facing replies.
 - [ADR 0008: Company Size as a Required Slot, Revenue as an Optional Bonus](docs/adr/0008-company-size-required-revenue-optional.md) — Qualifying leads without asking for revenue, and rejecting rule sets that require a slot the assistant cannot ask for.
+- [ADR 0009: Two-Axis Scoring with Tiers, Confidence, Impact-Driven Questions and Outcomes](docs/adr/0009-two-axis-scoring-with-tiers.md) — Separating fit from intent, mapping them to actionable tiers, asking only questions that can change the decision, and recording real outcomes to calibrate the rules.
 
 ---
 
@@ -397,6 +448,7 @@ Some of the issues that review caught:
 - **Dashboard Key Storage in sessionStorage:** The dashboard operator key is stored client-side in `sessionStorage`; closing the browser tab clears the key.
 - **Synchronous Ingestion Processing:** Webhook turns are processed within standard asynchronous request handlers without a persistent message broker (e.g., Redis Streams, RabbitMQ, Kafka). Under massive broadcast campaign spikes, upstream webhook throttling or queuing is recommended to prevent connection pool exhaustion.
 - **LLM Provider Latency:** Turns requiring semantic slot extraction perform an outbound HTTP call to OpenAI (~1-2 seconds). While database connections and locks are explicitly released during this call, total turn latency is constrained by the external provider.
+- **Calibration Is Descriptive:** The calibration report shows win rates; it does not change weights. A person reads it and publishes a new rule set version. An outcome cannot be corrected through the API once recorded (append-only); a wrong entry needs an administrative fix.
 - **RAG Pipeline Prepared but Not Integrated:** PostgreSQL 17 with `pgvector` and HNSW indexing is configured in tenant schemas (`knowledge_base`), but vector retrieval is not currently wired into the conversational state machine turn loop.
 - **PostgreSQL Catalog Scaling with Schema-per-Tenant:** Schema-per-tenant provides robust tenant isolation and simple retention management, but PostgreSQL catalogs experience performance degradation when scaling past several hundred schemas on a single instance.
 - **CLI Key Provisioning Connection:** The administrative CLI requires administrative database access (`ADMIN_DATABASE_URL`) to insert into `core.api_keys` because the web application's unprivileged role (`app_user`) has `REVOKE ALL` on that table. In production, key provisioning should use a dedicated deployment/infrastructure role with least-privilege permissions on `core.api_keys`, rather than the database superuser.
