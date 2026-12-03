@@ -1,7 +1,7 @@
 # B2B Lead Qualifier - End-to-End Demonstration Script (PowerShell)
 # Simulates 3 real business scenarios according to active scoring rules:
-#   1. Qualified Lead: CEO + 5M revenue (85 pts >= 50 cutoff)
-#   2. Not Qualified Lead: Gerente + 1M revenue (25 pts < 50 cutoff)
+#   1. Qualified Lead: CEO + 350 employees (80 pts >= 50 cutoff)
+#   2. Not Qualified Lead: Gerente + 40 employees (35 pts < 50 cutoff)
 #   3. Disqualified Lead (Knockout): Estudante (Immediate disqualification)
 
 param(
@@ -34,8 +34,8 @@ $headers = @{
     "Content-Type"  = "application/json"
 }
 
-# 2. Scenario 1: Qualified Lead (+5511999991111) - CEO + 5M/year
-Write-Host "[2/5] Simulating Lead 1 (Expected: QUALIFIED - 85 pts)..." -ForegroundColor Yellow
+# 2. Scenario 1: Qualified Lead (+5511999991111) - CEO + 350 employees
+Write-Host "[2/5] Simulating Lead 1 (Expected: QUALIFIED - 80 pts)..." -ForegroundColor Yellow
 $lead1Phone = "+5511999991111"
 $msg1a = "demo_msg_1a_" + [guid]::NewGuid().ToString("N").Substring(0, 8)
 $body1a = @{
@@ -50,20 +50,20 @@ $msg1b = "demo_msg_1b_" + [guid]::NewGuid().ToString("N").Substring(0, 8)
 $body1b = @{
     message_id   = $msg1b
     phone_number = $lead1Phone
-    user_message = "Nosso faturamento anual fica em torno de 5 milhoes ao ano."
+    user_message = "Somos 350 funcionarios."
 } | ConvertTo-Json
 $res1b = Invoke-RestMethod -Uri "$ApiBaseUrl/v1/conversations/turns" -Method Post -Headers $headers -Body $body1b
 Write-Host "   Turn 2 (Revenue: 5M): State=$($res1b.current_state), Finished=$($res1b.is_finished)" -ForegroundColor Green
 Write-Host ""
 
-# 3. Scenario 2: Insufficient Score (+5511999992222) - Gerente + 1M/year
-Write-Host "[3/5] Simulating Lead 2 (Expected: NOT_QUALIFIED - 25 pts)..." -ForegroundColor Yellow
+# 3. Scenario 2: Insufficient Score (+5511999992222) - Gerente + 40 employees
+Write-Host "[3/5] Simulating Lead 2 (Expected: NOT_QUALIFIED - 35 pts)..." -ForegroundColor Yellow
 $lead2Phone = "+5511999992222"
 $msg2a = "demo_msg_2a_" + [guid]::NewGuid().ToString("N").Substring(0, 8)
 $body2a = @{
     message_id   = $msg2a
     phone_number = $lead2Phone
-    user_message = "Ola, sou Gerente de projetos."
+    user_message = "Ola, sou gerente de projetos."
 } | ConvertTo-Json
 $res2a = Invoke-RestMethod -Uri "$ApiBaseUrl/v1/conversations/turns" -Method Post -Headers $headers -Body $body2a
 Write-Host "   Turn 1 (Role: Gerente): State=$($res2a.current_state), Finished=$($res2a.is_finished)" -ForegroundColor Gray
@@ -72,7 +72,7 @@ $msg2b = "demo_msg_2b_" + [guid]::NewGuid().ToString("N").Substring(0, 8)
 $body2b = @{
     message_id   = $msg2b
     phone_number = $lead2Phone
-    user_message = "Nosso faturamento atual e de 1 milhao por ano."
+    user_message = "Somos uns 40 colaboradores."
 } | ConvertTo-Json
 $res2b = Invoke-RestMethod -Uri "$ApiBaseUrl/v1/conversations/turns" -Method Post -Headers $headers -Body $body2b
 Write-Host "   Turn 2 (Revenue: 1M): State=$($res2b.current_state), Finished=$($res2b.is_finished)" -ForegroundColor Yellow
