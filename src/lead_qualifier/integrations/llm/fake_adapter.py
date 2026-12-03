@@ -5,6 +5,13 @@ import re
 from lead_qualifier.core.enums import CompanySize, RevenueTier
 from lead_qualifier.core.logger import logger
 from lead_qualifier.core.schemas.slots import LeadSlots
+from lead_qualifier.integrations.llm.fake_agency_heuristics import (
+    extract_flags,
+    extract_monthly_ad_spend,
+    extract_segment,
+    extract_service_interest,
+    extract_start_timeframe,
+)
 
 # Headcount mention such as "350 funcionarios", "mais de 200 pessoas" or "uns 40 colaboradores"
 HEADCOUNT_PATTERN = re.compile(
@@ -80,6 +87,7 @@ class FakeDeterministicLLMAdapter:
         """
         text = conversation_history.lower()
         company_size, text = extract_company_size(text)
+        monthly_ad_spend, text = extract_monthly_ad_spend(text)
         role: str | None = None
         revenue_tier: RevenueTier | None = None
 
@@ -94,6 +102,8 @@ class FakeDeterministicLLMAdapter:
             role = "Diretor"
         elif "gerente" in text:
             role = "Gerente"
+        elif re.search(r"\b(dono|dona|sócio|sócia|socio|socia|fundador|fundadora)\b", text):
+            role = "Sócio"
 
         # Revenue tier extraction keywords
         if "abaixo de 500" in text or "menos de 500" in text or "< 500" in text:
@@ -127,10 +137,22 @@ class FakeDeterministicLLMAdapter:
         ):
             revenue_tier = RevenueTier.FROM_500K_TO_2M
 
-        logger.info(
-            "FakeDeterministicLLMAdapter extracted: role=%s, revenue_tier=%s, company_size=%s",
-            role,
-            revenue_tier,
-            company_size,
+        flags = extract_flags(text)
+        slots = LeadSlots(
+            role=role,
+            revenue_tier=revenue_tier,
+            company_size=company_size,
+            segment=extract_segment(text),
+            service_interest=extract_service_interest(text),
+            monthly_ad_spend=monthly_ad_spend,
+            start_timeframe=extract_start_timeframe(text),
+            has_trigger=flags["has_trigger"],
+            came_by_referral=flags["came_by_referral"],
+            worked_with_agency_before=flags["worked_with_agency_before"],
+            is_individual=flags["is_individual"],
         )
-        return LeadSlots(role=role, revenue_tier=revenue_tier, company_size=company_size)
+        logger.info(
+            "FakeDeterministicLLMAdapter extracted: %s",
+            slots.model_dump(exclude_none=True),
+        )
+        return slots

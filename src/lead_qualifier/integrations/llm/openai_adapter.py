@@ -59,6 +59,12 @@ class OpenAIAdapter:
                             "'uma equipe de 8 pessoas', 'mais de 200 colaboradores') strictly to the "
                             "normalized company_size enum values: 'solo' (1 person), 'small_2_to_10', "
                             "'medium_11_to_50', 'large_51_to_200', or 'enterprise_above_200'. "
+                            "For marketing agency leads, map the business to the segment enum, the "
+                            "requested service to service_interest (only when the lead asks for it), "
+                            "the monthly paid media budget in reais to monthly_ad_spend as an integer "
+                            "(0 if they say they do not invest yet), and when they want to start to "
+                            "start_timeframe. Set the boolean signals (has_trigger, came_by_referral, "
+                            "worked_with_agency_before, is_individual) only when the lead states them. "
                             "If a slot is not explicitly mentioned by the lead, leave it null."
                         ),
                     },
