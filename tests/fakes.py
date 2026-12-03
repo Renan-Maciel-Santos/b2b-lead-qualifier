@@ -66,6 +66,9 @@ class FakeConversationRepository:
         final_score: int,
         is_qualified: bool,
         audit_trail: list[dict[str, Any]] | list[Any],
+        tier: str | None = None,
+        fit_score: int | None = None,
+        intent_score: int | None = None,
     ) -> None:
         self.call_log.append("save_scoring_result")
         self.scoring_results.append(
@@ -75,6 +78,9 @@ class FakeConversationRepository:
                 "final_score": final_score,
                 "is_qualified": is_qualified,
                 "audit_trail": audit_trail,
+                "tier": tier,
+                "fit_score": fit_score,
+                "intent_score": intent_score,
             }
         )
 

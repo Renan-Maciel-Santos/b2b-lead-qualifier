@@ -3,7 +3,7 @@
 from contextlib import AbstractAsyncContextManager
 from typing import Any
 
-from lead_qualifier.core.enums import ConversationState
+from lead_qualifier.core.enums import ConversationState, Tier
 from lead_qualifier.core.exceptions import ActiveRuleSetNotFoundError
 from lead_qualifier.core.logger import logger
 from lead_qualifier.core.masking import mask_phone_number
@@ -12,13 +12,41 @@ from lead_qualifier.core.messages import (
     DISQUALIFIED_REPLY,
     NOT_QUALIFIED_REPLY,
     QUALIFIED_REPLY,
+    TIER_A_REPLY,
+    TIER_B_REPLY,
+    TIER_C_REPLY,
+    TIER_D_REPLY,
 )
 from lead_qualifier.core.schemas.conversation import TurnRequest, TurnResponse
-from lead_qualifier.core.scoring.strategy import parse_rule_set_config
+from lead_qualifier.core.scoring.strategy import parse_rule_set_config, parse_scoring_config
 from lead_qualifier.core.slot_questions import ASKABLE_SLOTS
 from lead_qualifier.domain.ports import LLMAdapterPort, UnitOfWorkFactory
 from lead_qualifier.repositories.conversation_repo import ConversationRepository
-from lead_qualifier.services.scoring_service import ScoringService
+from lead_qualifier.services.scoring_service import ScoringResult, ScoringService
+
+# Reviewed reply and terminal state for each quadrant (ADR 0009)
+TIER_OUTCOMES: dict[Tier, tuple[ConversationState, str]] = {
+    Tier.A: (ConversationState.QUALIFIED, TIER_A_REPLY),
+    Tier.B: (ConversationState.NOT_QUALIFIED, TIER_B_REPLY),
+    Tier.C: (ConversationState.QUALIFIED, TIER_C_REPLY),
+    Tier.D: (ConversationState.NOT_QUALIFIED, TIER_D_REPLY),
+}
+
+
+def final_state_and_reply(result: ScoringResult) -> tuple[ConversationState, str]:
+    """Choose the terminal state and reply for a lead whose required slots are complete.
+
+    Args:
+        result: Scoring outcome of the complete lead data.
+
+    Returns:
+        tuple[ConversationState, str]: Terminal state and the reviewed reply to send.
+    """
+    if result.tier is not None:
+        return TIER_OUTCOMES[result.tier]
+    if result.is_qualified:
+        return ConversationState.QUALIFIED, QUALIFIED_REPLY
+    return ConversationState.NOT_QUALIFIED, NOT_QUALIFIED_REPLY
 
 
 class StateMachineService:
@@ -67,8 +95,13 @@ class StateMachineService:
 
         strategies, required_slots = parse_rule_set_config(rule_set)
         threshold = int(rule_set.get("qualification_threshold", 50))
+        scoring_config = parse_scoring_config(rule_set.get("scoring_config"))
         return (
-            ScoringService(strategies, qualification_threshold=threshold),
+            ScoringService(
+                strategies,
+                qualification_threshold=threshold,
+                scoring_config=scoring_config,
+            ),
             str(rule_set["id"]),
             required_slots,
         )
@@ -196,6 +229,8 @@ class StateMachineService:
                         final_score=final_score,
                         is_qualified=False,
                         audit_trail=reasons,
+                        fit_score=score_result.fit_score,
+                        intent_score=score_result.intent_score,
                     )
 
                 # Branch 2: All required slots collected -> final evaluation (QUALIFIED or NOT_QUALIFIED)
@@ -205,12 +240,7 @@ class StateMachineService:
                         mask_phone_number(request.phone_number),
                         final_score,
                     )
-                    if is_qualified:
-                        new_state = ConversationState.QUALIFIED
-                        reply = QUALIFIED_REPLY
-                    else:
-                        new_state = ConversationState.NOT_QUALIFIED
-                        reply = NOT_QUALIFIED_REPLY
+                    new_state, reply = final_state_and_reply(score_result)
                     is_finished = True
 
                     await repo.save_scoring_result(
@@ -219,6 +249,9 @@ class StateMachineService:
                         final_score=final_score,
                         is_qualified=is_qualified,
                         audit_trail=reasons,
+                        tier=score_result.tier.value if score_result.tier else None,
+                        fit_score=score_result.fit_score,
+                        intent_score=score_result.intent_score,
                     )
 
                 # Branch 3: Missing required slot(s) -> ask next missing slot in configured order

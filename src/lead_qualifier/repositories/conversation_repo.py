@@ -190,7 +190,7 @@ class ConversationRepository:
         async with self.conn.cursor(row_factory=dict_row) as cur:
             await cur.execute(
                 """
-                SELECT id, version, rules, required_slots, qualification_threshold
+                SELECT id, version, rules, required_slots, qualification_threshold, scoring_config
                 FROM scoring_rule_sets
                 WHERE is_active = true
                 LIMIT 1
@@ -205,6 +205,9 @@ class ConversationRepository:
         final_score: int,
         is_qualified: bool,
         audit_trail: list[dict[str, Any]] | list[Any],
+        tier: str | None = None,
+        fit_score: int | None = None,
+        intent_score: int | None = None,
     ) -> None:
         """Persist an immutable scoring outcome tied to the active rule set version.
 
@@ -214,6 +217,9 @@ class ConversationRepository:
             final_score: Computed integer score.
             is_qualified: Final boolean decision.
             audit_trail: Chronological list of structured rule evaluation objects.
+            tier: Fit x intent quadrant, or None for single-threshold rule sets and knockouts.
+            fit_score: Capped fit axis score, or None for single-threshold rule sets.
+            intent_score: Capped intent axis score, or None for single-threshold rule sets.
         """
         async with self.conn.cursor() as cur:
             await cur.execute(
@@ -223,8 +229,11 @@ class ConversationRepository:
                     rule_set_id,
                     final_score,
                     is_qualified,
-                    audit_trail
-                ) VALUES (%s, %s, %s, %s, %s)
+                    audit_trail,
+                    tier,
+                    fit_score,
+                    intent_score
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     phone_number,
@@ -232,5 +241,8 @@ class ConversationRepository:
                     final_score,
                     is_qualified,
                     json.dumps(audit_trail),
+                    tier,
+                    fit_score,
+                    intent_score,
                 ),
             )
