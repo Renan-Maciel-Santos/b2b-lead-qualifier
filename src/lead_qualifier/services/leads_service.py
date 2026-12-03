@@ -77,6 +77,9 @@ class LeadsService:
             lead["axes"] = _axis_targets(scoring_config)
             lead["reasons"] = _validated_reasons(lead.pop("audit_trail", []))
             lead["id"] = str(lead["id"])
+            if lead.get("confidence") is not None:
+                lead["confidence"] = float(lead["confidence"])
+            lead["unknown_fields"] = list(lead.get("unknown_fields") or [])
             if hasattr(lead["created_at"], "isoformat"):
                 lead["created_at"] = lead["created_at"].isoformat()
         return leads

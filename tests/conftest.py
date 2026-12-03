@@ -57,6 +57,7 @@ API_KEY_TEST = "b2b_live_test_tenant_33333333333333333333"
 API_KEY_INVASOR = "b2b_live_attacker_222222222222222222222222"
 API_KEY_READONLY = "b2b_live_test_readonly_33333333333333333333"
 API_KEY_WEBHOOK_ONLY = "b2b_live_test_webhook_33333333333333333333"
+API_KEY_OUTCOMES = "b2b_live_test_outcomes_3333333333333333333"
 
 # Backward compatibility aliases
 TENANT_DEMO = TENANT_TEST
@@ -241,6 +242,22 @@ async def _setup_test_tenants(db_admin: AsyncConnection) -> None:
                 hash_api_key(API_KEY_INVASOR),
                 "Attacker Tenant Test Key",
                 ["webhook:write", "leads:read"],
+            ),
+        )
+        await cur.execute(
+            """
+            INSERT INTO core.api_keys (tenant_id, key_hash, name, scopes)
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT (key_hash) DO UPDATE SET
+                tenant_id = EXCLUDED.tenant_id,
+                scopes = EXCLUDED.scopes,
+                revoked_at = NULL
+            """,
+            (
+                TENANT_TEST,
+                hash_api_key(API_KEY_OUTCOMES),
+                "Test Tenant Outcomes Key",
+                ["leads:read", "leads:write"],
             ),
         )
         # Enforce least privilege permissions on core.api_keys

@@ -39,12 +39,17 @@ class LeadsRepository:
                     sr.tier,
                     sr.fit_score,
                     sr.intent_score,
+                    sr.confidence,
+                    sr.unknown_fields,
+                    lo.outcome,
                     COALESCE(srs.qualification_threshold, 50) AS qualification_threshold,
                     COALESCE(srs.rules, '[]'::jsonb) AS rules,
                     srs.scoring_config
                 FROM scoring_results sr
                 LEFT JOIN scoring_rule_sets srs
                     ON srs.id = sr.rule_set_id AND srs.tenant_id = sr.tenant_id
+                LEFT JOIN lead_outcomes lo
+                    ON lo.scoring_result_id = sr.id AND lo.tenant_id = sr.tenant_id
                 ORDER BY sr.created_at DESC
                 LIMIT %s
                 """,
