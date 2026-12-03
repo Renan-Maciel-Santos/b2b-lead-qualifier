@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
 ### Added
 
 - **Two-axis scoring with tiers.** Rules count towards fit or intent; rule sets with a `scoring_config` cap each axis and map both scores to tiers A–D, each with its own reply. New `any_of` and `range` rules, list and range knockouts, and `when` conditions on any rule ([ADR 0009](docs/adr/0009-two-axis-scoring-with-tiers.md)).
@@ -26,6 +28,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Assistant replies are written with Portuguese accents.
 - The offline extractor no longer reads a headcount such as "mais de 100 funcionários" as revenue above 10M.
+- The OpenAI extractor no longer fills monthly ad spend with 0 when the lead did not mention it, which knocked out paid traffic leads, and maps roles such as "diretora" or "dona" to the spellings used by the rules.
+- The demo GIF recorder matches the two-axis dashboard, captures the mobile screenshot, and keeps design colors exact in the GIF.
 
 ## [0.1.0] - 2026-10-30
 
@@ -49,5 +53,6 @@ First release: a conversational B2B lead qualification service in which an LLM o
 - The dashboard relies on Jinja2 autoescaping and renders untrusted lead data only through `textContent`; a test fails if `innerHTML` appears in the template.
 - Phone numbers are masked in logs.
 
-[Unreleased]: https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/releases/tag/v0.1.0
