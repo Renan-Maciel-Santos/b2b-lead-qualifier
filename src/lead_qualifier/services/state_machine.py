@@ -22,6 +22,7 @@ from lead_qualifier.core.scoring.strategy import parse_rule_set_config, parse_sc
 from lead_qualifier.core.slot_questions import ASKABLE_SLOTS
 from lead_qualifier.domain.ports import LLMAdapterPort, UnitOfWorkFactory
 from lead_qualifier.repositories.conversation_repo import ConversationRepository
+from lead_qualifier.services.question_planner import QuestionPlanner
 from lead_qualifier.services.scoring_service import ScoringResult, ScoringService
 
 # Reviewed reply and terminal state for each quadrant (ADR 0009)
@@ -104,6 +105,41 @@ class StateMachineService:
             ),
             str(rule_set["id"]),
             required_slots,
+        )
+
+    @staticmethod
+    def _optional_question(
+        scoring_engine: ScoringService,
+        lead_data: dict[str, Any],
+        asked_slots: list[str],
+    ) -> str | None:
+        """Return an optional slot worth asking, or None when the rule set does not plan questions."""
+        config = scoring_engine.scoring_config
+        if config is None or config.question_strategy != "impact":
+            return None
+        return QuestionPlanner(scoring_engine.strategies, config).next_question(
+            lead_data, asked_slots
+        )
+
+    @staticmethod
+    async def _save_result(
+        repo: ConversationRepository,
+        phone_number: str,
+        rule_set_id: str,
+        result: ScoringResult,
+    ) -> None:
+        """Persist the immutable scoring result of a conversation that reached a terminal state."""
+        await repo.save_scoring_result(
+            phone_number=phone_number,
+            rule_set_id=rule_set_id,
+            final_score=result.final_score,
+            is_qualified=result.is_qualified,
+            audit_trail=result.reasons,
+            tier=result.tier.value if result.tier else None,
+            fit_score=result.fit_score,
+            intent_score=result.intent_score,
+            confidence=result.confidence,
+            unknown_fields=list(result.unknown_fields),
         )
 
     async def process_turn(self, request: TurnRequest) -> TurnResponse:
@@ -202,19 +238,24 @@ class StateMachineService:
                 )
                 score_result = scoring_engine.calculate_score(lead_data)
 
-                final_score = score_result.final_score
-                is_qualified = score_result.is_qualified
-                is_knocked_out = score_result.is_knocked_out
-                reasons = score_result.reasons
-
                 def _is_slot_filled(slot_name: str, data: dict[str, Any]) -> bool:
                     val = data.get(slot_name)
                     return val is not None and val != ""
 
                 missing_slots = [s for s in required_slots if not _is_slot_filled(s, lead_data)]
+                asked_slots = await repo.get_asked_slots(request.phone_number)
 
-                # Branch 1: Immediate disqualification (knockout rule triggered at any time)
-                if is_knocked_out:
+                # Required slots first (ADR 0005); then optional questions only if they could
+                # still change the outcome (ADR 0009)
+                next_slot: str | None = None
+                if not score_result.is_knocked_out:
+                    next_slot = (
+                        missing_slots[0]
+                        if missing_slots
+                        else self._optional_question(scoring_engine, lead_data, asked_slots)
+                    )
+
+                if score_result.is_knocked_out:
                     logger.warning(
                         "Lead %s disqualified immediately via knockout rule.",
                         mask_phone_number(request.phone_number),
@@ -222,52 +263,35 @@ class StateMachineService:
                     new_state = ConversationState.DISQUALIFIED
                     reply = DISQUALIFIED_REPLY
                     is_finished = True
+                    await self._save_result(repo, request.phone_number, rule_set_id, score_result)
 
-                    await repo.save_scoring_result(
-                        phone_number=request.phone_number,
-                        rule_set_id=rule_set_id,
-                        final_score=final_score,
-                        is_qualified=False,
-                        audit_trail=reasons,
-                        fit_score=score_result.fit_score,
-                        intent_score=score_result.intent_score,
-                    )
-
-                # Branch 2: All required slots collected -> final evaluation (QUALIFIED or NOT_QUALIFIED)
-                elif not missing_slots:
+                elif next_slot is None:
                     logger.info(
-                        "Lead %s completed all required slots with score %s.",
+                        "Lead %s completed qualification with score %s.",
                         mask_phone_number(request.phone_number),
-                        final_score,
+                        score_result.final_score,
                     )
                     new_state, reply = final_state_and_reply(score_result)
                     is_finished = True
+                    await self._save_result(repo, request.phone_number, rule_set_id, score_result)
 
-                    await repo.save_scoring_result(
-                        phone_number=request.phone_number,
-                        rule_set_id=rule_set_id,
-                        final_score=final_score,
-                        is_qualified=is_qualified,
-                        audit_trail=reasons,
-                        tier=score_result.tier.value if score_result.tier else None,
-                        fit_score=score_result.fit_score,
-                        intent_score=score_result.intent_score,
-                    )
-
-                # Branch 3: Missing required slot(s) -> ask next missing slot in configured order
                 else:
-                    # Rule set parsing guarantees every required slot is askable (ADR 0008)
-                    slot_question = ASKABLE_SLOTS[missing_slots[0]]
+                    # Rule set parsing guarantees every required slot is askable (ADR 0008), and
+                    # the planner only proposes askable slots
+                    slot_question = ASKABLE_SLOTS[next_slot]
                     new_state = slot_question.state
                     reply = slot_question.question
                     is_finished = False
+                    if next_slot not in asked_slots:
+                        asked_slots.append(next_slot)
                     # Do not save scoring_result until a final terminal state is reached
 
-                # Persist updated state and merged accumulated slots
+                # Persist updated state, merged accumulated slots and the questions asked so far
                 await repo.save_conversation_state(
                     phone_number=request.phone_number,
                     current_state=new_state.value,
                     accumulated_slots=lead_data,
+                    asked_slots=asked_slots,
                 )
                 await repo.mark_message_done(request.message_id)
 
@@ -275,7 +299,7 @@ class StateMachineService:
                     "Turn finished for lead %s. Next state: %s, Score: %d",
                     mask_phone_number(request.phone_number),
                     new_state,
-                    final_score,
+                    score_result.final_score,
                 )
                 return TurnResponse(
                     reply_message=reply,

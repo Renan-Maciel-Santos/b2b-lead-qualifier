@@ -25,6 +25,8 @@ class ScoringResult:
         fit_score: Capped fit axis score, or None in single-threshold mode.
         intent_score: Capped intent axis score, or None in single-threshold mode.
         tier: Fit x intent quadrant, or None in single-threshold mode or on knockout.
+        confidence: Share of point-awarding slots that are known (1.0 when no rule awards points).
+        unknown_fields: Point-awarding slots still unknown, sorted by name.
     """
 
     final_score: int
@@ -34,6 +36,8 @@ class ScoringResult:
     fit_score: int | None = None
     intent_score: int | None = None
     tier: Tier | None = None
+    confidence: float = 1.0
+    unknown_fields: tuple[str, ...] = ()
 
 
 def tier_for(fit_score: int, intent_score: int, config: ScoringConfigModel) -> Tier:
@@ -77,6 +81,16 @@ class ScoringService:
         self.strategies = strategies
         self.qualification_threshold = qualification_threshold
         self.scoring_config = scoring_config
+        # Slots that can add points; unknown knockout-only slots do not make a score less certain
+        self.signal_fields = frozenset(s.field for s in strategies if s.max_points > 0)
+
+    def _coverage(self, lead_data: dict[str, Any]) -> tuple[float, tuple[str, ...]]:
+        """Return the share of signal slots that are known and the names of the unknown ones."""
+        if not self.signal_fields:
+            return 1.0, ()
+        unknown = tuple(sorted(f for f in self.signal_fields if lead_data.get(f) is None))
+        known_share = 1 - len(unknown) / len(self.signal_fields)
+        return round(known_share, 2), unknown
 
     def calculate_score(self, lead_data: dict[str, Any]) -> ScoringResult:
         """Evaluate lead data against active strategies and produce an audit trail.
@@ -112,6 +126,8 @@ class ScoringService:
                     audit_trail.append(res.reason_detail)
                 logger.info("Scoring rule applied: %s", res.reason)
 
+        confidence, unknown_fields = self._coverage(lead_data)
+
         if self.scoring_config is None:
             total_score = sum(dimension_totals.values())
             return ScoringResult(
@@ -119,6 +135,8 @@ class ScoringService:
                 is_qualified=not is_knocked_out and total_score >= self.qualification_threshold,
                 is_knocked_out=is_knocked_out,
                 reasons=audit_trail,
+                confidence=confidence,
+                unknown_fields=unknown_fields,
             )
 
         caps = self.scoring_config.dimensions
@@ -133,4 +151,6 @@ class ScoringService:
             fit_score=fit_score,
             intent_score=intent_score,
             tier=tier,
+            confidence=confidence,
+            unknown_fields=unknown_fields,
         )
