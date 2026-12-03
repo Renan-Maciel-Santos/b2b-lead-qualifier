@@ -156,11 +156,29 @@ class ConversationRepository:
                 return "INITIAL", {}
             return str(row["current_state"]), dict(row["accumulated_slots"] or {})
 
+    async def get_asked_slots(self, phone_number: str) -> list[str]:
+        """Return the slots the assistant already asked this lead for, in asking order.
+
+        Args:
+            phone_number: Lead phone number in E.164 format.
+
+        Returns:
+            list[str]: Slot names; empty when the conversation does not exist yet.
+        """
+        async with self.conn.cursor() as cur:
+            await cur.execute(
+                "SELECT asked_slots FROM conversation_states WHERE phone_number = %s",
+                (phone_number,),
+            )
+            row = await cur.fetchone()
+            return list(row[0]) if row and row[0] else []
+
     async def save_conversation_state(
         self,
         phone_number: str,
         current_state: str,
         accumulated_slots: dict[str, Any],
+        asked_slots: list[str] | None = None,
     ) -> None:
         """Update the conversation state and merged accumulated slots for the lead.
 
@@ -168,6 +186,7 @@ class ConversationRepository:
             phone_number: Evaluated lead phone number in E.164 format.
             current_state: Target lifecycle state string.
             accumulated_slots: Comprehensive dictionary of accumulated lead slots.
+            asked_slots: Slots asked so far; None leaves the stored list unchanged.
         """
         async with self.conn.cursor() as cur:
             await cur.execute(
@@ -175,10 +194,11 @@ class ConversationRepository:
                 UPDATE conversation_states
                 SET current_state = %s,
                     accumulated_slots = %s,
+                    asked_slots = COALESCE(%s, asked_slots),
                     updated_at = now()
                 WHERE phone_number = %s
                 """,
-                (current_state, json.dumps(accumulated_slots), phone_number),
+                (current_state, json.dumps(accumulated_slots), asked_slots, phone_number),
             )
 
     async def get_active_scoring_rule_set(self) -> dict[str, Any] | None:
@@ -190,7 +210,7 @@ class ConversationRepository:
         async with self.conn.cursor(row_factory=dict_row) as cur:
             await cur.execute(
                 """
-                SELECT id, version, rules, required_slots, qualification_threshold
+                SELECT id, version, rules, required_slots, qualification_threshold, scoring_config
                 FROM scoring_rule_sets
                 WHERE is_active = true
                 LIMIT 1
@@ -205,6 +225,11 @@ class ConversationRepository:
         final_score: int,
         is_qualified: bool,
         audit_trail: list[dict[str, Any]] | list[Any],
+        tier: str | None = None,
+        fit_score: int | None = None,
+        intent_score: int | None = None,
+        confidence: float | None = None,
+        unknown_fields: list[str] | None = None,
     ) -> None:
         """Persist an immutable scoring outcome tied to the active rule set version.
 
@@ -214,6 +239,11 @@ class ConversationRepository:
             final_score: Computed integer score.
             is_qualified: Final boolean decision.
             audit_trail: Chronological list of structured rule evaluation objects.
+            tier: Fit x intent quadrant, or None for single-threshold rule sets and knockouts.
+            fit_score: Capped fit axis score, or None for single-threshold rule sets.
+            intent_score: Capped intent axis score, or None for single-threshold rule sets.
+            confidence: Share of point-awarding slots that were known (0 to 1).
+            unknown_fields: Point-awarding slots that were still unknown.
         """
         async with self.conn.cursor() as cur:
             await cur.execute(
@@ -223,8 +253,13 @@ class ConversationRepository:
                     rule_set_id,
                     final_score,
                     is_qualified,
-                    audit_trail
-                ) VALUES (%s, %s, %s, %s, %s)
+                    audit_trail,
+                    tier,
+                    fit_score,
+                    intent_score,
+                    confidence,
+                    unknown_fields
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     phone_number,
@@ -232,5 +267,10 @@ class ConversationRepository:
                     final_score,
                     is_qualified,
                     json.dumps(audit_trail),
+                    tier,
+                    fit_score,
+                    intent_score,
+                    confidence,
+                    unknown_fields,
                 ),
             )

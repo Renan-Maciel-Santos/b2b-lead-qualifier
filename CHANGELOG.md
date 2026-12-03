@@ -8,12 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Two-axis scoring with tiers.** Rules count towards fit or intent; rule sets with a `scoring_config` cap each axis and map both scores to tiers A–D, each with its own reply. New `any_of` and `range` rules, list and range knockouts, and `when` conditions on any rule ([ADR 0009](docs/adr/0009-two-axis-scoring-with-tiers.md)).
+- **Marketing agency slots.** Segment, service, monthly ad spend, start timeframe and yes/no signals (trigger, referral, previous agency, personal request), with questions for the first four and offline extraction for demos and tests.
+- **Confidence and impact-driven questions.** Results store the share of known point-awarding slots; with `question_strategy: impact`, optional questions are asked only when the answer could change the tier, within `max_questions`, never twice.
+- **Outcomes and calibration.** `POST /v1/leads/{id}/outcome` (new `leads:write` scope) and `GET /v1/reports/calibration` with win rates per tier and per rule.
+- **Demo rule set version 3** for a marketing agency, a four-lead demo, and dashboard bars for fit and intent with tier, confidence and outcome.
 - **Company size as a required slot.** The assistant can now ask how many people work at the lead's company, through a new `AWAITING_COMPANY_SIZE` state, and the extractors (OpenAI and the offline fake) map headcount mentions to `CompanySize` ([ADR 0008](docs/adr/0008-company-size-required-revenue-optional.md)).
 - **Demo rule set version 2.** Requires role and company size; revenue is no longer asked for but still adds points when volunteered, and its knockout still applies. Version 1 stays in the seed, inactive.
 - **Docker smoke test in CI.** A CI job builds the image, starts the full Docker Compose stack, waits for `/health` and checks that the application package is installed and importable in the container, so a Dockerfile that cannot run the API fails the build instead of going unnoticed ([#11](https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/issues/11)). The expected version is read from `pyproject.toml`, so a version bump needs no workflow change, and the job stops at that step if the version cannot be read ([#14](https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/pull/14)).
 
 ### Changed
 
+- **Leads listing goes through a service and repository.** The leads router no longer runs SQL directly.
 - **Askable slots are an explicit registry.** The state machine looks up the question for the next missing slot instead of using an `if`/`elif` chain with a generic fallback, and rule sets that require a slot the assistant cannot ask for are rejected when parsed.
 
 ### Fixed

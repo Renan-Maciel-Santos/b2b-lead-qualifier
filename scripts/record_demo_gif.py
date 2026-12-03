@@ -1,9 +1,13 @@
-"""Script to record an automated demonstration GIF of the B2B Lead Qualifier dashboard.
+"""Script to record the demonstration GIF and mobile screenshot of the B2B Lead Qualifier dashboard.
 
 Captures a reproducible sequence of frames using local headless Chrome via CDP
 at 1280x720 resolution, with subtitles in Portuguese, and compiles an optimized
 looping GIF with a single unified color palette using Image.Quantize.MEDIANCUT,
-zero dithering, and programmatic color fidelity verification.
+zero dithering, and programmatic color fidelity verification. The same session then
+captures docs/images/dashboard_mobile.png at 390x844 (2x).
+
+The storyboard follows the four-lead agency demo (ADR 0009): run scripts/demo.sh or
+scripts/demo.ps1 against an empty demo tenant first, so the dashboard shows exactly those leads.
 """
 
 import asyncio
@@ -20,13 +24,19 @@ from pathlib import Path
 from typing import Any
 
 import websockets
-from PIL import Image
+from PIL import Image, ImageChops
 
 DEMO_KEY = os.environ.get("DEMO_API_KEY", "b2b_live_demo_acme_111111111111111111111111")
 BASE_URL = os.environ.get("BASE_URL", "http://127.0.0.1:8000")
 OUTPUT_PATH = Path("docs/images/demo.gif")
+MOBILE_OUTPUT_PATH = Path("docs/images/dashboard_mobile.png")
+CDP_PORT = int(os.environ.get("CDP_PORT", "9222"))
 VIEWPORT_WIDTH = 1280
 VIEWPORT_HEIGHT = 720
+MOBILE_WIDTH = 390
+MOBILE_HEIGHT = 844
+# Leads created by the demo scripts: tiers A, B and C plus one knockout
+EXPECTED_LEADS = 4
 MAX_ALLOWED_COLOR_CHANNEL_DIFF = 3
 
 # Exact design system anchor colors from dashboard CSS variables
@@ -120,8 +130,15 @@ async def execute_js(ws: Any, expression: str, msg_id: list[int]) -> Any:
     return res.get("result", {}).get("value")
 
 
-async def record_frames() -> tuple[list[Image.Image], list[int], dict[str, Image.Image]]:
-    """Record frames, durations, and key raw reference frames across the 4 storyboard stages."""
+async def record_frames() -> tuple[
+    list[Image.Image], list[int], dict[str, Image.Image], dict[str, int]
+]:
+    """Record frames, durations and reference frames across the five storyboard stages.
+
+    Returns:
+        tuple: Frames, per-frame durations in ms, the raw capture of each stage and the index of
+        that capture in the frame list, so fidelity checks compare the same frame in the GIF.
+    """
     chrome_bin = find_chrome_binary()
     temp_dir = tempfile.mkdtemp(prefix="chrome_gif_")
 
@@ -129,7 +146,7 @@ async def record_frames() -> tuple[list[Image.Image], list[int], dict[str, Image
         [
             chrome_bin,
             "--headless=new",
-            "--remote-debugging-port=9222",
+            f"--remote-debugging-port={CDP_PORT}",
             f"--user-data-dir={temp_dir}",
             f"--window-size={VIEWPORT_WIDTH},{VIEWPORT_HEIGHT}",
             "--disable-gpu",
@@ -144,20 +161,31 @@ async def record_frames() -> tuple[list[Image.Image], list[int], dict[str, Image
     frames: list[Image.Image] = []
     durations: list[int] = []
     stage_raw_samples: dict[str, Image.Image] = {}
+    stage_frame_indices: dict[str, int] = {}
+
+    async def add_frames(ws: Any, msg_id: list[int], count: int, duration: int) -> None:
+        for _ in range(count):
+            frames.append(await capture_frame(ws, msg_id))
+            durations.append(duration)
+
+    async def mark_stage(ws: Any, msg_id: list[int], stage: str, duration: int) -> None:
+        # The stage sample is a frame of the GIF itself, so its index is the one to verify
+        raw = await capture_frame(ws, msg_id)
+        stage_frame_indices[stage] = len(frames)
+        stage_raw_samples[stage] = raw
+        frames.append(raw)
+        durations.append(duration)
 
     try:
         # Give Chrome a moment to initialize the CDP endpoint
         await asyncio.sleep(2.0)
 
-        # Open dashboard tab
-        new_tab_url = f"http://127.0.0.1:9222/json/new?{BASE_URL}/dashboard"
+        new_tab_url = f"http://127.0.0.1:{CDP_PORT}/json/new?{BASE_URL}/dashboard"
         req = urllib.request.Request(new_tab_url, method="PUT")
         with urllib.request.urlopen(req) as resp:
             tab_data = json.loads(resp.read().decode())
 
-        ws_url = tab_data["webSocketDebuggerUrl"]
-
-        async with websockets.connect(ws_url) as ws:
+        async with websockets.connect(tab_data["webSocketDebuggerUrl"], max_size=None) as ws:
             msg_id = [1]
             await cdp_call(ws, "Page.enable", {}, msg_id)
             await cdp_call(ws, "Runtime.enable", {}, msg_id)
@@ -203,56 +231,41 @@ async def record_frames() -> tuple[list[Image.Image], list[int], dict[str, Image
                     document.body.appendChild(banner);
                     document.body.style.paddingBottom = '72px';
                 }
-                banner.textContent = '1. O operador informa uma key com escopo leads:read';
             })()
             """
             await execute_js(ws, init_caption_js, msg_id)
+
+            async def caption(text: str) -> None:
+                await execute_js(
+                    ws,
+                    f"document.getElementById('demoCaptionBanner').textContent = {json.dumps(text)};",
+                    msg_id,
+                )
+
+            await caption("1. O operador informa uma key com escopo leads:read")
             await asyncio.sleep(0.5)
 
-            # Stage A: Initial state without key (2.4s)
-            # Subtitle: "1. O operador informa uma key com escopo leads:read"
             print("[Stage A] Initial state without key...")
-            raw_a = await capture_frame(ws, msg_id)
-            frames.append(raw_a)
-            durations.append(800)
-            stage_raw_samples["Stage A"] = raw_a
-
+            await mark_stage(ws, msg_id, "Stage A", 800)
             await execute_js(ws, "document.getElementById('apiKeyInput').focus();", msg_id)
             await asyncio.sleep(0.2)
-            frames.append(await capture_frame(ws, msg_id))
-            durations.append(800)
+            await add_frames(ws, msg_id, 2, 800)
 
-            frames.append(await capture_frame(ws, msg_id))
-            durations.append(800)
-
-            # Stage B: Typing key (masked password) and clicking button (~2.2s)
-            # Subtitle: "2. Consulta autenticada à API"
             print("[Stage B] Typing password and clicking button...")
+            await caption("2. Consulta autenticada à API")
             await execute_js(
-                ws,
-                "document.getElementById('demoCaptionBanner').textContent = '2. Consulta autenticada à API';",
-                msg_id,
+                ws, "document.getElementById('apiKeyInput').value = 'b2b_live_demo';", msg_id
             )
+            await asyncio.sleep(0.2)
+            await add_frames(ws, msg_id, 1, 600)
 
             await execute_js(
                 ws,
-                "document.getElementById('apiKeyInput').value = 'b2b_live_demo';",
+                f"document.getElementById('apiKeyInput').value = {json.dumps(DEMO_KEY)};",
                 msg_id,
             )
             await asyncio.sleep(0.2)
-            frames.append(await capture_frame(ws, msg_id))
-            durations.append(600)
-
-            await execute_js(
-                ws,
-                f"document.getElementById('apiKeyInput').value = '{DEMO_KEY}';",
-                msg_id,
-            )
-            await asyncio.sleep(0.2)
-            raw_b = await capture_frame(ws, msg_id)
-            frames.append(raw_b)
-            durations.append(800)
-            stage_raw_samples["Stage B"] = raw_b
+            await mark_stage(ws, msg_id, "Stage B", 800)
 
             click_btn_js = """
             (() => {
@@ -263,83 +276,70 @@ async def record_frames() -> tuple[list[Image.Image], list[int], dict[str, Image
             """
             await execute_js(ws, click_btn_js, msg_id)
             await asyncio.sleep(0.2)
-            frames.append(await capture_frame(ws, msg_id))
-            durations.append(800)
+            await add_frames(ws, msg_id, 1, 800)
 
-            # Trigger API fetch and restore button style
             trigger_fetch_js = f"""
             (() => {{
                 const btn = document.getElementById('connectBtn');
                 btn.style.transform = '';
                 btn.style.backgroundColor = '';
-                fetchLeads('{DEMO_KEY}');
+                fetchLeads({json.dumps(DEMO_KEY)});
             }})()
             """
             await execute_js(ws, trigger_fetch_js, msg_id)
+            await wait_for_count(ws, msg_id, "#leadsTableBody tr", EXPECTED_LEADS)
 
-            # Wait for data to load in DOM before capturing Stage C
-            for _ in range(30):
-                await asyncio.sleep(0.2)
-                row_count = await execute_js(
-                    ws,
-                    "document.querySelectorAll('#leadsTableBody tr').length",
-                    msg_id,
-                )
-                if (row_count or 0) >= 3:
-                    break
-
-            # Stage C: Loaded leads with rule breakdown (~2.7s)
-            # Subtitle: "3. Cada nota mostra a composição por regra e a distância até o corte"
-            # Crucial requirement: Change subtitle to Stage 3 BEFORE capturing the first frame with the table visible!
-            print("[Stage C] Loaded leads with rule breakdown...")
-            await execute_js(
-                ws,
-                "document.getElementById('demoCaptionBanner').textContent = '3. Cada nota mostra a composição por regra e a distância até o corte';",
-                msg_id,
-            )
+            # Caption changes before the first frame with the table, so text and data stay in sync
+            print("[Stage C] Fit and intent bars...")
+            await caption("3. Cada lead recebe duas notas: Perfil (encaixe) e Momento (urgência)")
             await asyncio.sleep(0.3)
+            await mark_stage(ws, msg_id, "Stage C", 1000)
+            await add_frames(ws, msg_id, 2, 1000)
 
-            raw_c = await capture_frame(ws, msg_id)
-            frames.append(raw_c)
-            durations.append(900)
-            stage_raw_samples["Stage C"] = raw_c
-
-            for _ in range(2):
-                frames.append(await capture_frame(ws, msg_id))
-                durations.append(900)
-
-            # Stage D: Highlight disqualified / knockout lead (~2.7s)
-            # Subtitle: "4. Regras eliminatórias encerram a avaliação na hora"
-            # Strict dashboard palette: background --color-disq-bg (#fbe8e8), outline --color-disq (#8d1d1d)
-            print("[Stage D] Highlight disqualified / knockout lead with dashboard palette...")
-            highlight_js = """
+            print("[Stage D] Tier badges...")
+            highlight_tiers_js = """
             (() => {
-                document.getElementById('demoCaptionBanner').textContent = '4. Regras eliminatórias encerram a avaliação na hora';
-                const rows = document.querySelectorAll('#leadsTableBody tr');
-                rows.forEach(r => {
-                    if (r.textContent.includes('Eliminado') || r.textContent.includes('estudante')) {
-                        r.style.backgroundColor = 'var(--color-disq-bg, #fbe8e8)';
-                        r.style.outline = '2px solid var(--color-disq, #8d1d1d)';
-                        r.style.outlineOffset = '-2px';
-                        r.style.transition = 'none';
-                    } else {
-                        r.style.opacity = '0.55';
-                        r.style.transition = 'none';
+                document.querySelectorAll('#leadsTableBody .decision-badge').forEach(b => {
+                    if (!b.classList.contains('disqualified')) {
+                        b.style.outline = '2px solid var(--color-brand, #0b5796)';
+                        b.style.outlineOffset = '2px';
                     }
                 });
             })()
             """
-            await execute_js(ws, highlight_js, msg_id)
+            await caption("4. O quadrante diz o próximo passo: ligar hoje, nutrir ou plano enxuto")
+            await execute_js(ws, highlight_tiers_js, msg_id)
             await asyncio.sleep(0.3)
+            await mark_stage(ws, msg_id, "Stage D", 1000)
+            await add_frames(ws, msg_id, 2, 1000)
 
-            raw_d = await capture_frame(ws, msg_id)
-            frames.append(raw_d)
-            durations.append(900)
-            stage_raw_samples["Stage D"] = raw_d
+            # Strict dashboard palette: background --color-disq-bg, outline --color-disq
+            print("[Stage E] Highlight knocked-out lead...")
+            highlight_knockout_js = """
+            (() => {
+                document.querySelectorAll('#leadsTableBody .decision-badge').forEach(b => {
+                    b.style.outline = '';
+                });
+                document.querySelectorAll('#leadsTableBody tr').forEach(r => {
+                    r.style.transition = 'none';
+                    if (r.querySelector('.decision-badge.disqualified')) {
+                        r.style.backgroundColor = 'var(--color-disq-bg, #fbe8e8)';
+                        r.style.outline = '2px solid var(--color-disq, #8d1d1d)';
+                        r.style.outlineOffset = '-2px';
+                    } else {
+                        r.style.opacity = '0.55';
+                    }
+                });
+            })()
+            """
+            await caption("5. Regras eliminatórias encerram a avaliação na hora")
+            await execute_js(ws, highlight_knockout_js, msg_id)
+            await asyncio.sleep(0.3)
+            await mark_stage(ws, msg_id, "Stage E", 1000)
+            await add_frames(ws, msg_id, 2, 1000)
 
-            for _ in range(2):
-                frames.append(await capture_frame(ws, msg_id))
-                durations.append(900)
+            print("[Mobile] Capturing mobile screenshot...")
+            await capture_mobile_screenshot(ws, msg_id, MOBILE_OUTPUT_PATH)
 
     finally:
         proc.terminate()
@@ -349,7 +349,63 @@ async def record_frames() -> tuple[list[Image.Image], list[int], dict[str, Image
             proc.kill()
         shutil.rmtree(temp_dir, ignore_errors=True)
 
-    return frames, durations, stage_raw_samples
+    return frames, durations, stage_raw_samples, stage_frame_indices
+
+
+async def wait_for_count(ws: Any, msg_id: list[int], selector: str, expected: int) -> None:
+    """Wait until the page renders at least `expected` elements matching the selector.
+
+    Raises:
+        RuntimeError: If the elements do not appear in time, so a partial demo is never recorded.
+    """
+    count = 0
+    for _ in range(50):
+        await asyncio.sleep(0.2)
+        count = (
+            await execute_js(
+                ws, f"document.querySelectorAll({json.dumps(selector)}).length", msg_id
+            )
+            or 0
+        )
+        if count >= expected:
+            return
+    raise RuntimeError(
+        f"Expected {expected} elements for '{selector}', found {count}. Run the demo script first."
+    )
+
+
+async def capture_mobile_screenshot(ws: Any, msg_id: list[int], output_path: Path) -> None:
+    """Capture the dashboard as a phone shows it (390x844 at 2x) after loading the leads."""
+    await cdp_call(
+        ws,
+        "Emulation.setDeviceMetricsOverride",
+        {
+            "width": MOBILE_WIDTH,
+            "height": MOBILE_HEIGHT,
+            "deviceScaleFactor": 2,
+            "mobile": True,
+        },
+        msg_id,
+    )
+    # A fresh load drops the GIF captions and highlights before the screenshot
+    await cdp_call(ws, "Page.reload", {"ignoreCache": True}, msg_id)
+    await asyncio.sleep(1.5)
+    await execute_js(
+        ws,
+        f"""
+        (() => {{
+            document.getElementById('apiKeyInput').value = {json.dumps(DEMO_KEY)};
+            fetchLeads({json.dumps(DEMO_KEY)});
+        }})()
+        """,
+        msg_id,
+    )
+    await wait_for_count(ws, msg_id, "#mobileCards .lead-card", EXPECTED_LEADS)
+    await asyncio.sleep(0.5)
+    shot = await cdp_call(ws, "Page.captureScreenshot", {"format": "png"}, msg_id)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_bytes(base64.b64decode(shot["data"]))
+    print(f"Mobile screenshot saved: {output_path}")
 
 
 def build_unified_palette(frames: list[Image.Image]) -> Image.Image:
@@ -379,16 +435,22 @@ def build_unified_palette(frames: list[Image.Image]) -> Image.Image:
         if dist_bg <= 36:
             c[0], c[1], c[2] = 241, 243, 246
 
-    # 4. Explicitly anchor core design system colors in closest slots
+    # 4. Explicitly anchor core design system colors in closest slots. A slot holds one anchor
+    # only: otherwise a later anchor (such as the cream badge background) can take the slot of
+    # an earlier one (white) and silently drop it from the palette.
+    anchored: set[int] = set()
     for target in EXACT_PALETTE_ANCHORS:
         best_idx = 0
         min_dist = float("inf")
         for idx, col in enumerate(palette_colors):
+            if idx in anchored:
+                continue
             dist = sum((col[i] - target[i]) ** 2 for i in range(3))
             if dist < min_dist:
                 min_dist = dist
                 best_idx = idx
         palette_colors[best_idx] = list(target)
+        anchored.add(best_idx)
 
     # 5. Build fresh 'P' image to force Pillow to compile an accurate search tree
     flattened = [val for col in palette_colors for val in col]
@@ -397,20 +459,69 @@ def build_unified_palette(frames: list[Image.Image]) -> Image.Image:
     return fresh_pal_img
 
 
+def pin_anchor_colors(
+    frame: Image.Image, quantized: Image.Image, palette_base: Image.Image
+) -> Image.Image:
+    """Force pixels that exactly match a design anchor color onto that anchor's palette entry.
+
+    Pillow's palette lookup is approximate: it truncates each channel to 6 bits and picks the
+    entry nearest to that corner, so pure white can map to a near-white such as #f8fafc even
+    when white is in the palette. Anchors are the colors the fidelity check guarantees, so they
+    are mapped exactly; antialiased pixels keep Pillow's approximation.
+
+    Args:
+        frame: Original RGB capture.
+        quantized: The same frame quantized to palette_base.
+        palette_base: Unified palette image.
+
+    Returns:
+        Image.Image: Quantized frame with exact anchor colors.
+    """
+    palette = palette_base.getpalette() or []
+    entries = [tuple(palette[i : i + 3]) for i in range(0, len(palette), 3)]
+    pinned = quantized.copy()
+    for anchor in EXACT_PALETTE_ANCHORS:
+        if anchor not in entries:
+            continue
+        diff = ImageChops.difference(frame, Image.new("RGB", frame.size, anchor))
+        red, green, blue = diff.split()
+        distance = ImageChops.add(ImageChops.add(red, green), blue)
+        mask = distance.point(lambda value: 255 if value == 0 else 0)
+        pinned.paste(entries.index(anchor), mask=mask)
+    return pinned
+
+
 def build_optimized_gif(
     frames: list[Image.Image],
     durations: list[int],
     output_path: Path,
-) -> int:
-    """Compile frames into a single-palette looping GIF without dithering."""
+) -> tuple[int, list[int]]:
+    """Compile frames into a single-palette looping GIF without dithering.
+
+    Returns:
+        tuple[int, list[int]]: File size in bytes, and for each captured frame the index of the
+        GIF frame that shows it. Pillow merges identical consecutive frames into one longer
+        frame, so captured and stored indices differ.
+    """
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     print(f"Deriving unified color palette from {len(frames)} frames...")
     palette_base = build_unified_palette(frames)
 
-    quantized_frames = []
+    quantized_frames: list[Image.Image] = []
+    frame_map: list[int] = []
     for frame in frames:
-        q_frame = frame.quantize(palette=palette_base, dither=Image.Dither.NONE)
+        q_frame = pin_anchor_colors(
+            frame, frame.quantize(palette=palette_base, dither=Image.Dither.NONE), palette_base
+        )
+        is_new = (
+            not quantized_frames
+            or ImageChops.difference(
+                q_frame.convert("RGB"), quantized_frames[-1].convert("RGB")
+            ).getbbox()
+            is not None
+        )
+        frame_map.append((frame_map[-1] + 1 if frame_map else 0) if is_new else frame_map[-1])
         quantized_frames.append(q_frame)
 
     quantized_frames[0].save(
@@ -425,7 +536,7 @@ def build_optimized_gif(
     size_bytes = output_path.stat().st_size
     size_mb = size_bytes / (1024 * 1024)
     print(f"GIF saved successfully: {output_path} ({size_bytes} bytes / {size_mb:.2f} MB)")
-    return size_bytes
+    return size_bytes, frame_map
 
 
 def locate_color_in_image(
@@ -450,49 +561,46 @@ def locate_color_in_image(
 def verify_color_fidelity(
     gif_path: Path,
     stage_samples: dict[str, Image.Image],
+    stage_frame_indices: dict[str, int],
     max_allowed_diff: int = MAX_ALLOWED_COLOR_CHANNEL_DIFF,
 ) -> list[dict[str, Any]]:
     """Verify color fidelity between raw captured PNGs and the compiled GIF.
 
     Compares key color points across all storyboard stages:
-    - Page background (--bg-canvas #f1f3f6)
-    - Panel surface (--bg-surface #ffffff)
-    - Bar segment role (--seg-role #1f4e78)
-    - Bar segment revenue (--seg-rev #2a757e)
-    - Disqualified highlight background (--color-disq-bg #fbe8e8)
-    - Disqualified highlight border (--color-disq #8d1d1d)
-    - Main text (--text-main #18202b)
+    - Page background (--bg-canvas #f1f3f6) and panel surface (--bg-surface #ffffff)
+    - Fit and intent bars (--seg-role #1f4e78) and main text (--text-main #18202b)
+    - Tier badges: call or smaller package (--color-qual-bg #e4f4ec), nurture
+      (--color-notqual-bg #fff4e5) and the highlight outline (--color-brand #0b5796)
+    - Knockout highlight background (--color-disq-bg #fbe8e8) and border (--color-disq #8d1d1d)
 
-    Fails with SystemExit(1) if any channel difference exceeds max_allowed_diff.
+    Fails with SystemExit(1) if a key color is missing from its stage or if any channel
+    difference exceeds max_allowed_diff.
+
+    Args:
+        gif_path: Compiled GIF.
+        stage_samples: Raw capture of each stage.
+        stage_frame_indices: Position of each stage capture in the GIF.
+        max_allowed_diff: Largest allowed difference per RGB channel.
+
+    Returns:
+        list[dict[str, Any]]: One entry per checked point.
     """
     with Image.open(gif_path) as im:
-        actual_frames = getattr(im, "n_frames", 1)
-        # Map storyboard stages to representative GIF frames:
-        # Frame 0 -> Stage A, Frame 3 -> Stage B, Frame 5 -> Stage C, Frame 7 -> Stage D
-        stage_frame_indices = {
-            "Stage A": 0,
-            "Stage B": min(3, actual_frames - 1),
-            "Stage C": min(5, actual_frames - 1),
-            "Stage D": min(7, actual_frames - 1),
-        }
-
-        # Extract RGB images of corresponding GIF frames
         gif_stage_frames: dict[str, Image.Image] = {}
         for stage_name, f_idx in stage_frame_indices.items():
             im.seek(f_idx)
             gif_stage_frames[stage_name] = im.convert("RGB")
 
-    raw_c = stage_samples["Stage C"]
-    raw_d = stage_samples["Stage D"]
+    def required_point(stage: str, rgb: tuple[int, int, int], label: str) -> tuple[int, int]:
+        # A missing color means the dashboard changed; checking a guessed pixel would hide it
+        point = locate_color_in_image(stage_samples[stage], rgb)
+        if point is None:
+            print(f"ERRO: cor {rgb} ({label}) não encontrada em {stage}.")
+            sys.exit(1)
+        return point
 
-    # Discover coordinates of elements from raw captured PNGs
     pt_bg = (20, 200)
     pt_surface = (640, 200)
-    pt_seg_role = locate_color_in_image(raw_c, (31, 78, 120)) or (848, 282)
-    pt_seg_rev = locate_color_in_image(raw_c, (42, 117, 126)) or (506, 396)
-    pt_disq_bg = locate_color_in_image(raw_d, (251, 232, 232)) or (63, 181)
-    pt_disq_border = locate_color_in_image(raw_d, (141, 29, 29)) or (375, 96)
-    pt_text_main = locate_color_in_image(raw_c, (24, 32, 43)) or (42, 23)
 
     verification_items: list[tuple[str, str, tuple[int, int]]] = [
         ("Fundo da página (canvas)", "Stage A", pt_bg),
@@ -501,12 +609,26 @@ def verify_color_fidelity(
         ("Superfície do painel", "Stage B", pt_surface),
         ("Fundo da página (canvas)", "Stage C", pt_bg),
         ("Superfície da tabela", "Stage C", (100, 150)),
-        ("Segmento de barra (cargo)", "Stage C", pt_seg_role),
-        ("Segmento de barra (faturamento)", "Stage C", pt_seg_rev),
-        ("Texto principal", "Stage C", pt_text_main),
-        ("Fundo da página (canvas)", "Stage D", pt_bg),
-        ("Fundo do destaque eliminado", "Stage D", pt_disq_bg),
-        ("Borda do destaque eliminado", "Stage D", pt_disq_border),
+        ("Barras Perfil e Momento", "Stage C", required_point("Stage C", (31, 78, 120), "barra")),
+        ("Texto principal", "Stage C", required_point("Stage C", (24, 32, 43), "texto")),
+        (
+            "Selo A/C (ligar, enxuto)",
+            "Stage D",
+            required_point("Stage D", (228, 244, 236), "selo A/C"),
+        ),
+        ("Selo B (nutrir)", "Stage D", required_point("Stage D", (255, 244, 229), "selo B")),
+        ("Contorno do selo", "Stage D", required_point("Stage D", (11, 87, 150), "contorno")),
+        ("Fundo da página (canvas)", "Stage E", pt_bg),
+        (
+            "Fundo do destaque eliminado",
+            "Stage E",
+            required_point("Stage E", (251, 232, 232), "fundo eliminado"),
+        ),
+        (
+            "Borda do destaque eliminado",
+            "Stage E",
+            required_point("Stage E", (141, 29, 29), "borda eliminado"),
+        ),
     ]
 
     print("\n================================================================================")
@@ -575,8 +697,8 @@ def main() -> None:
     print("================================================================================")
     print(" Recording B2B Lead Qualifier Demo GIF (1280x720 - MedianCut & Fidelity)")
     print("================================================================================")
-    frames, durations, stage_samples = asyncio.run(record_frames())
-    size_bytes = build_optimized_gif(frames, durations, OUTPUT_PATH)
+    frames, durations, stage_samples, stage_indices = asyncio.run(record_frames())
+    size_bytes, frame_map = build_optimized_gif(frames, durations, OUTPUT_PATH)
 
     if size_bytes > 5 * 1024 * 1024:
         raise ValueError(f"GIF size ({size_bytes} bytes) exceeds 5 MB limit!")
@@ -585,7 +707,13 @@ def main() -> None:
         actual_frames: int = getattr(im, "n_frames", 1)
 
     print(f"GIF compiled: {size_bytes} bytes, {actual_frames} frames in file.")
-    verify_color_fidelity(OUTPUT_PATH, stage_samples)
+    if actual_frames != frame_map[-1] + 1:
+        print(
+            f"ERRO: esperados {frame_map[-1] + 1} quadros após a fusão, o GIF tem {actual_frames}."
+        )
+        sys.exit(1)
+    gif_indices = {stage: frame_map[index] for stage, index in stage_indices.items()}
+    verify_color_fidelity(OUTPUT_PATH, stage_samples, gif_indices)
 
 
 if __name__ == "__main__":

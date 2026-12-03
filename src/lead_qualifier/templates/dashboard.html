@@ -424,6 +424,38 @@
             color: var(--text-subtle);
         }
 
+        /* Eixos Perfil x Momento (ADR 0009) */
+        .axis-row {
+            display: grid;
+            grid-template-columns: 4.6rem 1fr 3.2rem;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .axis-row .score-track {
+            height: 8px;
+        }
+
+        .axis-row .axis-value {
+            text-align: right;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .score-meta {
+            font-size: 0.7rem;
+            color: var(--text-subtle);
+        }
+
+        .tier-hint {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            display: block;
+            margin-top: 0.25rem;
+        }
+
         /* Trilha de Auditoria Textual */
         .audit-trail {
             display: flex;
@@ -732,8 +764,45 @@
             'revenue_tier': 'Faturamento anual',
             'company_size': 'Porte da empresa',
             'name': 'Nome',
-            'pain_point': 'Dor principal'
+            'pain_point': 'Dor principal',
+            'segment': 'Segmento',
+            'service_interest': 'Serviço buscado',
+            'monthly_ad_spend': 'Investimento mensal em anúncios',
+            'start_timeframe': 'Quando quer começar',
+            'has_trigger': 'Motivo para agora',
+            'came_by_referral': 'Veio por indicação',
+            'worked_with_agency_before': 'Já teve agência',
+            'is_individual': 'Pedido pessoal'
         };
+
+        // Rótulos dos enums de agência (ADR 0009)
+        const ENUM_LABELS = {
+            'segment': {
+                'ecommerce': 'E-commerce', 'saude': 'Saúde', 'educacao': 'Educação',
+                'servicos_b2b': 'Serviços B2B', 'imobiliario': 'Imobiliário',
+                'alimentacao': 'Alimentação', 'varejo_fisico': 'Varejo físico',
+                'industria': 'Indústria', 'outro': 'Outro'
+            },
+            'service_interest': {
+                'trafego_pago': 'Gestão de anúncios', 'social_media': 'Redes sociais',
+                'seo': 'SEO', 'site_landing': 'Site ou landing page',
+                'branding': 'Identidade visual', 'pontual': 'Peça avulsa'
+            },
+            'start_timeframe': {
+                'this_month': 'Este mês', 'within_3_months': 'Em até 3 meses',
+                'later': 'Mais para frente', 'just_researching': 'Só pesquisando'
+            }
+        };
+
+        // Próximo passo de cada quadrante Perfil x Momento
+        const TIER_LABELS = {
+            'A': 'A · Ligar hoje',
+            'B': 'B · Nutrir',
+            'C': 'C · Plano enxuto',
+            'D': 'D · Encerrar'
+        };
+
+        const OUTCOME_LABELS = { 'won': 'Virou cliente', 'lost': 'Não fechou' };
 
         // Dicionário canônico para os valores do enum RevenueTier
         const REVENUE_TIER_LABELS = {
@@ -763,6 +832,15 @@
             if (field === 'company_size') {
                 return COMPANY_SIZE_LABELS[strVal] || strVal;
             }
+            if (ENUM_LABELS[field]) {
+                return ENUM_LABELS[field][strVal] || strVal;
+            }
+            if (field === 'monthly_ad_spend') {
+                return 'R$ ' + Number(val).toLocaleString('pt-BR');
+            }
+            if (typeof val === 'boolean') {
+                return val ? 'Sim' : 'Não';
+            }
             return strVal;
         }
 
@@ -779,9 +857,12 @@
             emptyNotice.style.display = 'none';
         }
 
-        function createDecisionBadge(isQualified, isKnockout) {
+        function createDecisionBadge(isQualified, isKnockout, tier) {
             const badge = document.createElement('span');
-            if (isQualified) {
+            if (!isKnockout && tier && TIER_LABELS[tier]) {
+                badge.className = 'decision-badge ' + (isQualified ? 'qualified' : 'not-qualified');
+                badge.textContent = TIER_LABELS[tier];
+            } else if (isQualified) {
                 badge.className = 'decision-badge qualified';
                 badge.textContent = '[✓] Qualificado';
             } else if (isKnockout) {
@@ -878,6 +959,78 @@
 
             container.appendChild(scoreFooter);
             return container;
+        }
+
+        function buildAxisRow(label, value, axis) {
+            const row = document.createElement('div');
+            row.className = 'axis-row';
+
+            const name = document.createElement('span');
+            name.textContent = label;
+            row.appendChild(name);
+
+            const cap = Math.max(Number(axis.cap) || 100, 1);
+            const threshold = Number(axis.threshold) || 0;
+            const score = Number(value) || 0;
+
+            const track = document.createElement('div');
+            track.className = 'score-track';
+            track.setAttribute('aria-label', label + ': ' + score + ' de ' + cap + ' pontos. Corte: ' + threshold + '.');
+            const seg = document.createElement('div');
+            seg.className = 'score-segment seg-role';
+            seg.style.width = Math.min(100, (score / cap) * 100) + '%';
+            track.appendChild(seg);
+            const cut = document.createElement('div');
+            cut.className = 'score-cut-marker';
+            cut.style.left = Math.min(100, (threshold / cap) * 100) + '%';
+            cut.title = 'Corte: ' + threshold + ' pts';
+            track.appendChild(cut);
+            row.appendChild(track);
+
+            const val = document.createElement('span');
+            val.className = 'axis-value';
+            val.textContent = score + '/' + cap;
+            row.appendChild(val);
+            return row;
+        }
+
+        // Perfil x Momento: duas barras com o corte de cada eixo, confiança e resultado real
+        function buildAxesElement(lead, isKnockout) {
+            const container = document.createElement('div');
+            container.className = 'score-container';
+            if (isKnockout) {
+                const hint = document.createElement('span');
+                hint.className = 'score-threshold-hint';
+                hint.textContent = 'Critério eliminatório';
+                container.appendChild(hint);
+            } else {
+                container.appendChild(buildAxisRow('Perfil', lead.fit_score, lead.axes.fit || {}));
+                container.appendChild(buildAxisRow('Momento', lead.intent_score, lead.axes.intent || {}));
+            }
+
+            const meta = document.createElement('span');
+            meta.className = 'score-meta';
+            const parts = [];
+            if (lead.confidence !== null && lead.confidence !== undefined) {
+                const unknown = Array.isArray(lead.unknown_fields) ? lead.unknown_fields.length : 0;
+                parts.push('Confiança ' + Math.round(Number(lead.confidence) * 100) + '%' +
+                    (unknown > 0 ? ' · ' + unknown + ' sinais sem resposta' : ''));
+            }
+            if (lead.outcome && OUTCOME_LABELS[lead.outcome]) {
+                parts.push(OUTCOME_LABELS[lead.outcome]);
+            }
+            meta.textContent = parts.join(' · ');
+            if (parts.length > 0) {
+                container.appendChild(meta);
+            }
+            return container;
+        }
+
+        function buildScoreOrAxes(lead, isQualified, isKnockout, reasons) {
+            if (lead.axes && lead.axes.fit && lead.axes.intent) {
+                return buildAxesElement(lead, isKnockout);
+            }
+            return buildScoreElement(lead, isQualified, isKnockout, reasons);
         }
 
         function buildAuditTrailElement(reasons) {
@@ -1041,11 +1194,11 @@
                         tr.appendChild(tdPhone);
 
                         const tdDecision = document.createElement('td');
-                        tdDecision.appendChild(createDecisionBadge(isQualified, isKnockout));
+                        tdDecision.appendChild(createDecisionBadge(isQualified, isKnockout, lead.tier));
                         tr.appendChild(tdDecision);
 
                         const tdScore = document.createElement('td');
-                        tdScore.appendChild(buildScoreElement(lead, isQualified, isKnockout, reasons));
+                        tdScore.appendChild(buildScoreOrAxes(lead, isQualified, isKnockout, reasons));
                         tr.appendChild(tdScore);
 
                         const tdDate = document.createElement('td');
@@ -1070,12 +1223,12 @@
                         title.className = 'lead-card-title';
                         title.textContent = phone;
                         cardHeader.appendChild(title);
-                        cardHeader.appendChild(createDecisionBadge(isQualified, isKnockout));
+                        cardHeader.appendChild(createDecisionBadge(isQualified, isKnockout, lead.tier));
                         card.appendChild(cardHeader);
 
                         const cardBody = document.createElement('div');
                         cardBody.className = 'lead-card-body';
-                        cardBody.appendChild(buildScoreElement(lead, isQualified, isKnockout, reasons));
+                        cardBody.appendChild(buildScoreOrAxes(lead, isQualified, isKnockout, reasons));
                         cardBody.appendChild(buildAuditTrailElement(reasons));
                         card.appendChild(cardBody);
 

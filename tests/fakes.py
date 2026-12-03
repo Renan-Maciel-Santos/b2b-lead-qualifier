@@ -22,6 +22,7 @@ class FakeConversationRepository:
         self.states = dict(states) if states else {}
         self.messages = dict(messages) if messages else {}
         self.scoring_results: list[dict[str, Any]] = []
+        self.asked_slots: dict[str, list[str]] = {}
         self.call_log: list[str] = []
 
     async def acquire_message_lock(self, message_id: str, timeout_seconds: int = 60) -> bool:
@@ -50,13 +51,19 @@ class FakeConversationRepository:
             self.states[phone_number] = ("INITIAL", {})
         return self.states[phone_number]
 
+    async def get_asked_slots(self, phone_number: str) -> list[str]:
+        return list(self.asked_slots.get(phone_number, []))
+
     async def save_conversation_state(
         self,
         phone_number: str,
         current_state: str,
         accumulated_slots: dict[str, Any],
+        asked_slots: list[str] | None = None,
     ) -> None:
         self.call_log.append("save_conversation_state")
+        if asked_slots is not None:
+            self.asked_slots[phone_number] = list(asked_slots)
         self.states[phone_number] = (current_state, accumulated_slots)
 
     async def save_scoring_result(
@@ -66,6 +73,11 @@ class FakeConversationRepository:
         final_score: int,
         is_qualified: bool,
         audit_trail: list[dict[str, Any]] | list[Any],
+        tier: str | None = None,
+        fit_score: int | None = None,
+        intent_score: int | None = None,
+        confidence: float | None = None,
+        unknown_fields: list[str] | None = None,
     ) -> None:
         self.call_log.append("save_scoring_result")
         self.scoring_results.append(
@@ -75,6 +87,11 @@ class FakeConversationRepository:
                 "final_score": final_score,
                 "is_qualified": is_qualified,
                 "audit_trail": audit_trail,
+                "tier": tier,
+                "fit_score": fit_score,
+                "intent_score": intent_score,
+                "confidence": confidence,
+                "unknown_fields": unknown_fields,
             }
         )
 

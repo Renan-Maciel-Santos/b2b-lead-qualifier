@@ -14,6 +14,14 @@ class LLMExtractionError(Exception):
     """Raised when structured entity extraction fails in the LLM provider."""
 
 
+class ScoringResultNotFoundError(Exception):
+    """Raised when an outcome refers to a scoring result the tenant does not have."""
+
+
+class OutcomeAlreadyRecordedError(Exception):
+    """Raised when a scoring result already has an outcome (outcomes are append-only)."""
+
+
 async def llm_extraction_exception_handler(
     request: Request, exc: LLMExtractionError
 ) -> JSONResponse:
