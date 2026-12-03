@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, TypeAdapter, field_validator
 
 from lead_qualifier.core.schemas.slots import LeadSlots
+from lead_qualifier.core.slot_questions import ASKABLE_SLOTS
 
 
 class ScoringReasonModel(BaseModel):
@@ -158,11 +159,14 @@ class RuleSetConfigModel(BaseModel):
     rules: list[RuleConfig]
     required_slots: list[str]
 
-    # Valida que required_slots seja nao-vazia, sem duplicatas e com campos validos em LeadSlots
     @field_validator("required_slots")
     @classmethod
     def validate_required_slots(cls, v: list[str]) -> list[str]:
-        """Validate non-empty list, absence of duplicates, and field existence in LeadSlots."""
+        """Validate a non-empty, duplicate-free list of slots the assistant can ask for.
+
+        A required slot the assistant cannot ask for would leave the conversation without a
+        question to send, so it is rejected here rather than at runtime (ADR 0008).
+        """
         if not v:
             raise ValueError("required_slots must be a non-empty list.")
         if len(v) != len(set(v)):
@@ -172,6 +176,11 @@ class RuleSetConfigModel(BaseModel):
             if slot not in valid_fields:
                 raise ValueError(
                     f"Slot '{slot}' is not a valid field in LeadSlots. Valid fields: {sorted(valid_fields)}"
+                )
+            if slot not in ASKABLE_SLOTS:
+                raise ValueError(
+                    f"Slot '{slot}' cannot be required because the assistant has no question for it. "
+                    f"Askable slots: {sorted(ASKABLE_SLOTS)}"
                 )
         return v
 

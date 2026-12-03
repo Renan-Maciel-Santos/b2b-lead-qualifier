@@ -18,6 +18,11 @@ ASK_REVENUE_REPLY = (
     "Entendido! E qual a media de faturamento anual ou mensal da sua empresa atualmente?"
 )
 
+ASK_COMPANY_SIZE_REPLY = (
+    "Entendido! E quantas pessoas trabalham na sua empresa hoje? "
+    "Pode ser uma faixa: ate 10, de 11 a 50, de 51 a 200 ou mais de 200."
+)
+
 CONVERSATION_FINISHED_REPLY = (
     "Seu atendimento já foi finalizado anteriormente por nossa equipe. "
     "Caso precise de novas informações ou deseje reiniciar o contato, "
