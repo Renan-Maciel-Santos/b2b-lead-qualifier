@@ -51,6 +51,11 @@ The real-time dashboard (`/dashboard`) visualizes evaluated leads using a strict
 **Mobile View:**
 ![Dashboard Mobile](docs/images/dashboard_mobile.png)
 
+**Scoring Rules Configuration (`/dashboard` → Regras de pontuação):**
+Operators with the `rules:write` scope can inspect active and historical rule sets, adjust weights per role, segment, ad spend range or knockout criterion, and publish a new immutable version (`POST /v1/rule-sets`) without altering past lead scores:
+
+![Dashboard Rules Configuration](docs/images/dashboard_rules_desktop.png)
+
 For detailed coverage of all operational and error states (authentication prompt, invalid token, empty state), see [docs/ui-states.md](docs/ui-states.md).
 
 ---
@@ -128,8 +133,9 @@ The system applies defense-in-depth across the API, database, and presentation l
 - API keys are hashed using **SHA-256** prior to storage in `core.api_keys`. Raw keys are never stored in the database.
 - Keys enforce granular scopes (`scopes text[]`):
   - `webhook:write`: Required to process conversation turns via `POST /v1/conversations/turns`.
-  - `leads:read`: Required to inspect leads and state via `GET /v1/leads`, `/dashboard` and `GET /v1/reports/calibration`.
+  - `leads:read`: Required to inspect leads, rule sets and calibration via `GET /v1/leads`, `GET /v1/rule-sets`, `/dashboard` and `GET /v1/reports/calibration`.
   - `leads:write`: Required to record real outcomes via `POST /v1/leads/{id}/outcome`.
+  - `rules:write`: Required to publish new immutable rule set versions via `POST /v1/rule-sets`.
 - Routes validate authorization via a reusable dependency: `require_scope("webhook:write")`. Requests with missing or insufficient scopes fail closed with `403 Forbidden`.
 - Endpoints use uniform paths, deriving tenant context and scopes entirely from the verified API key.
 

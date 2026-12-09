@@ -589,6 +589,605 @@
             to { transform: rotate(360deg); }
         }
 
+        /* Navegação entre abas (Leads | Regras) */
+        .view-tabs {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            border-bottom: 1px solid var(--border-subtle);
+            margin-bottom: 1rem;
+        }
+
+        .view-tab-list {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .view-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.6rem 0.95rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            font-family: inherit;
+            color: var(--text-muted);
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+            cursor: pointer;
+            transition: color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .view-tab:hover {
+            color: var(--text-main);
+        }
+
+        .view-tab:focus-visible {
+            outline: 2px solid var(--color-brand);
+            outline-offset: -2px;
+            border-radius: 3px;
+        }
+
+        .view-tab.active {
+            color: var(--color-brand);
+            border-bottom-color: var(--color-brand);
+        }
+
+        .tab-pill {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.08rem 0.45rem;
+            border-radius: 999px;
+            background-color: var(--bg-muted);
+            color: var(--text-muted);
+        }
+
+        .view-tab.active .tab-pill {
+            background-color: var(--color-qual-bg);
+            color: var(--color-qual);
+        }
+
+        /* Barra e controles da aba de Regras */
+        .rules-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .rules-toolbar-left {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .rules-toolbar-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .version-select,
+        .field-select,
+        .field-input {
+            padding: 0.38rem 0.6rem;
+            font-size: 0.82rem;
+            font-family: inherit;
+            color: var(--text-main);
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .version-select:focus,
+        .field-select:focus,
+        .field-input:focus {
+            border-color: var(--color-brand);
+            outline: 2px solid rgba(11, 87, 150, 0.2);
+            outline-offset: 1px;
+        }
+
+        .btn-secondary {
+            padding: 0.38rem 0.8rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            font-family: inherit;
+            color: var(--text-main);
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: var(--bg-canvas);
+            border-color: var(--text-muted);
+        }
+
+        .btn-primary {
+            padding: 0.38rem 0.85rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            font-family: inherit;
+            color: #ffffff;
+            background-color: var(--color-brand);
+            border: 1px solid var(--color-brand);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--color-brand-hover);
+        }
+
+        .btn-primary:disabled,
+        .btn-secondary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-ghost-danger {
+            padding: 0.22rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            font-family: inherit;
+            color: var(--color-disq);
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-ghost-danger:hover {
+            background-color: var(--color-disq-bg);
+            border-color: var(--color-disq-border);
+        }
+
+        .btn-ghost {
+            padding: 0.22rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            font-family: inherit;
+            color: var(--color-brand);
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-ghost:hover {
+            background-color: var(--bg-muted);
+        }
+
+        .inline-notice {
+            margin-top: 0.85rem;
+            padding: 0.65rem 0.95rem;
+            border-radius: 6px;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-surface);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+            font-size: 0.82rem;
+        }
+
+        .inline-notice.pending {
+            background-color: var(--color-notqual-bg);
+            border-color: var(--color-notqual-border);
+            color: var(--color-notqual);
+        }
+
+        .inline-notice.success {
+            background-color: var(--color-qual-bg);
+            border-color: var(--color-qual-border);
+            color: var(--color-qual);
+        }
+
+        .inline-notice.error {
+            background-color: var(--color-disq-bg);
+            border-color: var(--color-disq-border);
+            color: var(--color-disq);
+        }
+
+        /* Painel de configuração de cortes, quadrantes e entrevista */
+        .config-ledger {
+            margin-top: 1rem;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+        }
+
+        .config-panel {
+            padding: 0.95rem 1.1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .config-panel + .config-panel {
+            border-left: 1px solid var(--border-subtle);
+        }
+
+        .config-panel-title {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .config-panel-sub {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            margin-top: -0.45rem;
+        }
+
+        .axes-config-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.65rem;
+        }
+
+        .axis-config-box {
+            background-color: var(--bg-canvas);
+            border: 1px solid var(--border-subtle);
+            border-radius: 4px;
+            padding: 0.6rem 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .axis-config-label {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .axis-inputs {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+
+        .num-input-sm {
+            width: 64px;
+            padding: 0.25rem 0.4rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            font-family: inherit;
+            text-align: right;
+            color: var(--text-main);
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            border-radius: 4px;
+        }
+
+        .quadrant-strip {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.45rem;
+        }
+
+        .quadrant-cell {
+            padding: 0.4rem 0.55rem;
+            border-radius: 4px;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-canvas);
+            display: flex;
+            flex-direction: column;
+            gap: 0.12rem;
+        }
+
+        .quadrant-cell.q-a {
+            background-color: var(--color-qual-bg);
+            border-color: var(--color-qual-border);
+        }
+
+        .quadrant-cell.q-b {
+            background-color: var(--color-notqual-bg);
+            border-color: var(--color-notqual-border);
+        }
+
+        .quadrant-name {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .quadrant-cell.q-a .quadrant-name {
+            color: var(--color-qual);
+        }
+
+        .quadrant-cell.q-b .quadrant-name {
+            color: var(--color-notqual);
+        }
+
+        .quadrant-rule {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .slot-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .slot-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.26rem 0.6rem;
+            font-size: 0.76rem;
+            font-weight: 500;
+            font-family: inherit;
+            color: var(--text-muted);
+            background-color: var(--bg-canvas);
+            border: 1px solid var(--border-subtle);
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .slot-chip.selected {
+            color: var(--color-brand);
+            background-color: var(--bg-surface);
+            border-color: var(--color-brand);
+            font-weight: 600;
+        }
+
+        .slot-chip:disabled {
+            cursor: default;
+            opacity: 0.75;
+        }
+
+        .interview-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        /* Editor inline de regra */
+        .rule-editor {
+            margin-top: 1rem;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--color-brand);
+            border-radius: 6px;
+            padding: 1rem 1.1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .rule-editor-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .rule-editor-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .form-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .check-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .check-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.25rem 0.55rem;
+            font-size: 0.78rem;
+            background-color: var(--bg-canvas);
+            border: 1px solid var(--border-subtle);
+            border-radius: 4px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .check-pill input {
+            accent-color: var(--color-brand);
+        }
+
+        .rule-editor-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 0.75rem;
+        }
+
+        /* Grupos de Regras */
+        .rule-section {
+            margin-top: 1rem;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .rule-section.knockout-section {
+            border-left: 3px solid var(--color-disq);
+        }
+
+        .rule-section-header {
+            padding: 0.7rem 1rem;
+            background-color: var(--bg-canvas);
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .rule-section-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .rule-section.knockout-section .rule-section-title {
+            color: var(--color-disq);
+        }
+
+        .rule-section-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .value-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            align-items: center;
+        }
+
+        .value-chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.16rem 0.5rem;
+            font-size: 0.76rem;
+            font-weight: 500;
+            color: var(--text-main);
+            background-color: var(--bg-canvas);
+            border: 1px solid var(--border-subtle);
+            border-radius: 3px;
+        }
+
+        .value-chip.knockout-chip {
+            color: var(--color-disq);
+            background-color: var(--color-disq-bg);
+            border-color: var(--color-disq-border);
+        }
+
+        .when-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.14rem 0.45rem;
+            font-size: 0.72rem;
+            color: var(--color-notqual);
+            background-color: var(--color-notqual-bg);
+            border: 1px solid var(--color-notqual-border);
+            border-radius: 3px;
+        }
+
+        .points-cell {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .points-inline-wrap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.3rem;
+        }
+
+        .points-unit {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .actions-cell {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .rule-empty-row {
+            padding: 1rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .rule-desktop-table td {
+            padding: 0.55rem 0.85rem;
+            vertical-align: middle;
+        }
+
+        .rule-desktop-table th:first-child,
+        .rule-desktop-table td:first-child {
+            width: 240px;
+        }
+
+        .rule-desktop-table .points-col {
+            width: 120px;
+        }
+
+        .rule-desktop-table .actions-col {
+            width: 145px;
+        }
+
+        .rule-mobile-list {
+            display: none;
+            flex-direction: column;
+        }
+
+        .rule-mobile-item {
+            padding: 0.8rem 0.9rem;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .rule-mobile-item:last-child {
+            border-bottom: none;
+        }
+
+        .rule-mobile-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
         @media (max-width: 767px) {
             header {
                 padding: 0.75rem 1rem;
@@ -650,6 +1249,37 @@
             .mobile-stack {
                 display: flex !important;
             }
+
+            .config-ledger {
+                grid-template-columns: 1fr;
+            }
+
+            .config-panel + .config-panel {
+                border-left: none;
+                border-top: 1px solid var(--border-subtle);
+            }
+
+            .axes-config-grid,
+            .quadrant-strip,
+            .rule-editor-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .rule-desktop-table {
+                display: none !important;
+            }
+
+            .rule-mobile-list {
+                display: flex !important;
+            }
+
+            .rules-toolbar-actions {
+                width: 100%;
+            }
+
+            .rules-toolbar-actions button {
+                flex: 1;
+            }
         }
     </style>
 </head>
@@ -702,6 +1332,36 @@
 
         <!-- Conteúdo Principal / Estado de Dados -->
         <div id="content" style="display: none;">
+            <!-- Abas de Navegação -->
+            <nav class="view-tabs" aria-label="Seções do painel">
+                <div class="view-tab-list" role="tablist">
+                    <button
+                        type="button"
+                        id="tabLeads"
+                        class="view-tab active"
+                        role="tab"
+                        aria-selected="true"
+                        aria-controls="leadsView"
+                    >
+                        <span>Leads avaliados</span>
+                        <span id="tabLeadsCount" class="tab-pill">0</span>
+                    </button>
+                    <button
+                        type="button"
+                        id="tabRules"
+                        class="view-tab"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="rulesView"
+                    >
+                        <span>Regras de pontuação</span>
+                        <span id="tabRulesVersion" class="tab-pill">—</span>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Aba 1: Leads Avaliados -->
+            <section id="leadsView" role="tabpanel" aria-labelledby="tabLeads">
             <!-- Linha de Resumo Integrada em Texto -->
             <div class="summary-bar">
                 <div class="summary-main">
@@ -742,6 +1402,133 @@
             <!-- Visão Mobile: Fichas Empilhadas (< 768px) -->
             <div id="mobileCards" class="mobile-stack" style="margin-top: 1rem;">
             </div>
+            </section>
+
+            <!-- Aba 2: Configuração de Regras de Pontuação -->
+            <section id="rulesView" role="tabpanel" aria-labelledby="tabRules" style="display: none;">
+                <div class="summary-bar rules-toolbar">
+                    <div class="rules-toolbar-left">
+                        <label for="ruleVersionSelect" class="form-label" style="margin: 0;">Versão</label>
+                        <select id="ruleVersionSelect" class="version-select" aria-label="Selecionar versão do conjunto de regras"></select>
+                        <span id="rulesSummaryCounts" class="summary-aux"></span>
+                    </div>
+                    <div class="rules-toolbar-actions">
+                        <button type="button" id="addRuleBtn" class="btn-secondary">+ Nova regra</button>
+                        <button type="button" id="publishRulesBtn" class="btn-primary">Publicar nova versão</button>
+                    </div>
+                </div>
+
+                <div id="rulesReadonlyNotice" class="inline-notice" style="display: none;">
+                    <span>Visualização somente leitura. Para publicar alterações, informe uma chave com escopo rules:write.</span>
+                </div>
+
+                <div id="rulesHistoryNotice" class="inline-notice" style="display: none;">
+                    <span id="rulesHistoryText">Versão histórica congelada para auditoria.</span>
+                    <button type="button" id="useAsBaseBtn" class="btn-secondary">Usar como base para nova versão</button>
+                </div>
+
+                <div id="rulesPendingNotice" class="inline-notice pending" style="display: none;">
+                    <span id="rulesPendingText">Alterações pendentes — publicar criará uma nova versão imutável sem alterar leads já avaliados.</span>
+                    <button type="button" id="discardRulesBtn" class="btn-secondary">Descartar alterações</button>
+                </div>
+
+                <div id="rulesFeedbackNotice" class="inline-notice" style="display: none;"></div>
+
+                <!-- Configuração de Cortes, Quadrantes e Entrevista -->
+                <div id="rulesConfigLedger" class="config-ledger" style="display: none;">
+                    <div class="config-panel">
+                        <h2 class="config-panel-title">Metas dos 4 grupos (Perfil × Momento)</h2>
+                        <p class="config-panel-sub">Define a partir de quantos pontos cada lead muda de grupo comercial.</p>
+                        <div class="axes-config-grid">
+                            <div class="axis-config-box">
+                                <span class="axis-config-label">Perfil (Fit)</span>
+                                <div class="axis-inputs">
+                                    <label for="fitThresholdInput">Corte</label>
+                                    <input type="number" id="fitThresholdInput" class="num-input-sm" min="0" max="1000" step="5">
+                                    <label for="fitCapInput">Teto</label>
+                                    <input type="number" id="fitCapInput" class="num-input-sm" min="10" max="1000" step="10">
+                                </div>
+                            </div>
+                            <div class="axis-config-box">
+                                <span class="axis-config-label">Momento (Intent)</span>
+                                <div class="axis-inputs">
+                                    <label for="intentThresholdInput">Corte</label>
+                                    <input type="number" id="intentThresholdInput" class="num-input-sm" min="0" max="1000" step="5">
+                                    <label for="intentCapInput">Teto</label>
+                                    <input type="number" id="intentCapInput" class="num-input-sm" min="10" max="1000" step="10">
+                                </div>
+                            </div>
+                        </div>
+                        <div id="quadrantStrip" class="quadrant-strip"></div>
+                    </div>
+
+                    <div class="config-panel">
+                        <h2 class="config-panel-title">Entrevista do assistente</h2>
+                        <p class="config-panel-sub">Campos obrigatórios antes de fechar a nota e limite de perguntas extras.</p>
+                        <div>
+                            <div class="form-label" style="margin-bottom: 0.35rem;">Perguntas obrigatórias</div>
+                            <div id="requiredSlotsChips" class="slot-chips"></div>
+                        </div>
+                        <div class="interview-row">
+                            <label for="questionStrategySelect">Perguntas extras:</label>
+                            <select id="questionStrategySelect" class="field-select">
+                                <option value="impact">Por impacto (só se mudar o grupo)</option>
+                                <option value="required_only">Apenas obrigatórias</option>
+                            </select>
+                            <label for="maxQuestionsInput">Máximo:</label>
+                            <input type="number" id="maxQuestionsInput" class="num-input-sm" min="1" max="10">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Editor Inline de Regra -->
+                <div id="ruleEditorPanel" class="rule-editor" style="display: none;">
+                    <div class="rule-editor-header">
+                        <h3 id="ruleEditorTitle" class="config-panel-title">Nova regra</h3>
+                        <button type="button" id="cancelRuleEditorBtn" class="btn-ghost">Fechar</button>
+                    </div>
+                    <div class="rule-editor-grid">
+                        <div class="form-group">
+                            <label for="editorCategory" class="form-label">Grupo da regra</label>
+                            <select id="editorCategory" class="field-select">
+                                <option value="fit">Perfil (Fit)</option>
+                                <option value="intent">Momento (Intent)</option>
+                                <option value="knockout">Eliminatório (Knockout)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="editorField" class="form-label">Campo avaliado</label>
+                            <select id="editorField" class="field-select"></select>
+                        </div>
+                        <div class="form-group" id="editorPointsGroup">
+                            <label for="editorPoints" class="form-label">Pontos atribuídos</label>
+                            <input type="number" id="editorPoints" class="field-input" min="1" max="1000" step="5" value="20">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <span class="form-label" id="editorValueLabel">Valores aceitos</span>
+                        <div id="editorValueContainer"></div>
+                    </div>
+                    <div class="rule-editor-grid">
+                        <div class="form-group">
+                            <label for="editorWhenField" class="form-label">Condição opcional (aplicar somente quando)</label>
+                            <select id="editorWhenField" class="field-select"></select>
+                        </div>
+                        <div class="form-group" id="editorWhenValueGroup" style="display: none;">
+                            <label for="editorWhenValue" class="form-label">For igual a</label>
+                            <select id="editorWhenValue" class="field-select"></select>
+                        </div>
+                    </div>
+                    <div id="editorErrorMsg" class="inline-notice error" style="display: none; margin-top: 0;"></div>
+                    <div class="rule-editor-footer">
+                        <button type="button" id="cancelRuleEditorFooterBtn" class="btn-secondary">Cancelar</button>
+                        <button type="button" id="saveRuleDraftBtn" class="btn-primary">Salvar regra no rascunho</button>
+                    </div>
+                </div>
+
+                <!-- Listagem de Regras Agrupadas -->
+                <div id="rulesGroupsContainer"></div>
+            </section>
         </div>
     </main>
 
@@ -821,11 +1608,19 @@
             'enterprise_above_200': 'Enterprise (> 200 pessoas)'
         };
 
+        const ROLE_LABELS = {
+            'estudante': 'Estudante',
+            'estagiario': 'Estagiário'
+        };
+
         function formatFieldValue(field, val) {
             if (val === null || val === undefined || val === '') {
                 return 'Não informado';
             }
             const strVal = String(val);
+            if (field === 'role' && ROLE_LABELS[strVal]) {
+                return ROLE_LABELS[strVal];
+            }
             if (field === 'revenue_tier') {
                 return REVENUE_TIER_LABELS[strVal] || strVal;
             }
@@ -1093,6 +1888,1007 @@
             }
         }
 
+        const tabLeads = document.getElementById('tabLeads');
+        const tabRules = document.getElementById('tabRules');
+        const tabLeadsCount = document.getElementById('tabLeadsCount');
+        const tabRulesVersion = document.getElementById('tabRulesVersion');
+        const leadsView = document.getElementById('leadsView');
+        const rulesView = document.getElementById('rulesView');
+
+        const ruleVersionSelect = document.getElementById('ruleVersionSelect');
+        const rulesSummaryCounts = document.getElementById('rulesSummaryCounts');
+        const addRuleBtn = document.getElementById('addRuleBtn');
+        const publishRulesBtn = document.getElementById('publishRulesBtn');
+        const rulesReadonlyNotice = document.getElementById('rulesReadonlyNotice');
+        const rulesHistoryNotice = document.getElementById('rulesHistoryNotice');
+        const rulesHistoryText = document.getElementById('rulesHistoryText');
+        const useAsBaseBtn = document.getElementById('useAsBaseBtn');
+        const rulesPendingNotice = document.getElementById('rulesPendingNotice');
+        const rulesPendingText = document.getElementById('rulesPendingText');
+        const discardRulesBtn = document.getElementById('discardRulesBtn');
+        const rulesFeedbackNotice = document.getElementById('rulesFeedbackNotice');
+        const rulesConfigLedger = document.getElementById('rulesConfigLedger');
+        const fitThresholdInput = document.getElementById('fitThresholdInput');
+        const fitCapInput = document.getElementById('fitCapInput');
+        const intentThresholdInput = document.getElementById('intentThresholdInput');
+        const intentCapInput = document.getElementById('intentCapInput');
+        const quadrantStrip = document.getElementById('quadrantStrip');
+        const requiredSlotsChips = document.getElementById('requiredSlotsChips');
+        const questionStrategySelect = document.getElementById('questionStrategySelect');
+        const maxQuestionsInput = document.getElementById('maxQuestionsInput');
+        const rulesGroupsContainer = document.getElementById('rulesGroupsContainer');
+
+        const ruleEditorPanel = document.getElementById('ruleEditorPanel');
+        const ruleEditorTitle = document.getElementById('ruleEditorTitle');
+        const editorCategory = document.getElementById('editorCategory');
+        const editorField = document.getElementById('editorField');
+        const editorPointsGroup = document.getElementById('editorPointsGroup');
+        const editorPoints = document.getElementById('editorPoints');
+        const editorValueLabel = document.getElementById('editorValueLabel');
+        const editorValueContainer = document.getElementById('editorValueContainer');
+        const editorWhenField = document.getElementById('editorWhenField');
+        const editorWhenValueGroup = document.getElementById('editorWhenValueGroup');
+        const editorWhenValue = document.getElementById('editorWhenValue');
+        const editorErrorMsg = document.getElementById('editorErrorMsg');
+        const saveRuleDraftBtn = document.getElementById('saveRuleDraftBtn');
+        const cancelRuleEditorBtn = document.getElementById('cancelRuleEditorBtn');
+        const cancelRuleEditorFooterBtn = document.getElementById('cancelRuleEditorFooterBtn');
+
+        const ROLE_PRESETS = ['CEO', 'Diretor', 'Sócio', 'Gerente', 'estudante', 'estagiario'];
+
+        const FIELD_METADATA = {
+            'segment': { kind: 'enum', options: ENUM_LABELS.segment },
+            'service_interest': { kind: 'enum', options: ENUM_LABELS.service_interest },
+            'start_timeframe': { kind: 'enum', options: ENUM_LABELS.start_timeframe },
+            'company_size': { kind: 'enum', options: COMPANY_SIZE_LABELS },
+            'revenue_tier': { kind: 'enum', options: REVENUE_TIER_LABELS },
+            'role': { kind: 'role', presets: ROLE_PRESETS },
+            'monthly_ad_spend': { kind: 'number', unit: 'R$' },
+            'has_trigger': { kind: 'boolean' },
+            'came_by_referral': { kind: 'boolean' },
+            'worked_with_agency_before': { kind: 'boolean' },
+            'is_individual': { kind: 'boolean' }
+        };
+
+        const rulesState = {
+            apiKey: '',
+            activeTab: 'leads',
+            ruleSets: [],
+            activeVersion: null,
+            canEdit: false,
+            askableSlots: ['service_interest', 'monthly_ad_spend', 'start_timeframe', 'segment', 'role', 'company_size', 'revenue_tier'],
+            selectedVersion: null,
+            draft: null,
+            dirty: false,
+            editingRuleIndex: null,
+            loaded: false
+        };
+
+        function clearNode(node) {
+            while (node.firstChild) {
+                node.removeChild(node.firstChild);
+            }
+        }
+
+        function deepClone(obj) {
+            return JSON.parse(JSON.stringify(obj));
+        }
+
+        function getNextVersionNumber() {
+            if (rulesState.ruleSets.length === 0) return 1;
+            return Math.max.apply(null, rulesState.ruleSets.map(rs => Number(rs.version) || 0)) + 1;
+        }
+
+        function getSelectedRuleSet() {
+            return rulesState.ruleSets.find(rs => rs.version === rulesState.selectedVersion) || null;
+        }
+
+        function isEditingAllowed() {
+            const selected = getSelectedRuleSet();
+            if (!rulesState.canEdit || !selected) return false;
+            return selected.is_active || rulesState.dirty;
+        }
+
+        function switchView(viewName) {
+            rulesState.activeTab = viewName === 'rules' ? 'rules' : 'leads';
+            const isRules = rulesState.activeTab === 'rules';
+            tabLeads.classList.toggle('active', !isRules);
+            tabLeads.setAttribute('aria-selected', String(!isRules));
+            tabRules.classList.toggle('active', isRules);
+            tabRules.setAttribute('aria-selected', String(isRules));
+            leadsView.style.display = isRules ? 'none' : 'block';
+            rulesView.style.display = isRules ? 'block' : 'none';
+            if (isRules && rulesState.apiKey && !rulesState.loaded) {
+                fetchRuleSets(rulesState.apiKey);
+            }
+        }
+
+        tabLeads.addEventListener('click', () => switchView('leads'));
+        tabRules.addEventListener('click', () => switchView('rules'));
+
+        function showRulesFeedback(type, message) {
+            if (!message) {
+                rulesFeedbackNotice.style.display = 'none';
+                rulesFeedbackNotice.textContent = '';
+                rulesFeedbackNotice.className = 'inline-notice';
+                return;
+            }
+            rulesFeedbackNotice.className = 'inline-notice ' + type;
+            rulesFeedbackNotice.textContent = message;
+            rulesFeedbackNotice.style.display = 'flex';
+        }
+
+        function initDraftFromRuleSet(rs) {
+            const defaultConfig = {
+                dimensions: {
+                    fit: { cap: 100, threshold: 50 },
+                    intent: { cap: 100, threshold: 30 }
+                },
+                question_strategy: 'impact',
+                max_questions: 4
+            };
+            rulesState.draft = {
+                rules: deepClone(rs.rules || []),
+                required_slots: deepClone(rs.required_slots || []),
+                qualification_threshold: Number(rs.qualification_threshold) || 50,
+                scoring_config: rs.scoring_config ? deepClone(rs.scoring_config) : defaultConfig,
+                hadTwoAxis: Boolean(rs.scoring_config)
+            };
+            rulesState.dirty = false;
+            closeRuleEditor();
+        }
+
+        function markDraftDirty() {
+            rulesState.dirty = true;
+            showRulesFeedback('', '');
+            renderRulesMetaNotices();
+            updatePublishButtonState();
+        }
+
+        function updatePublishButtonState() {
+            const nextVer = getNextVersionNumber();
+            publishRulesBtn.textContent = 'Publicar versão v' + nextVer;
+            const editable = isEditingAllowed();
+            addRuleBtn.disabled = !editable;
+            publishRulesBtn.disabled = !rulesState.canEdit || !rulesState.dirty;
+        }
+
+        function renderRulesMetaNotices() {
+            const selected = getSelectedRuleSet();
+            const nextVer = getNextVersionNumber();
+            rulesReadonlyNotice.style.display = rulesState.canEdit ? 'none' : 'flex';
+
+            if (selected && !selected.is_active && !rulesState.dirty) {
+                rulesHistoryText.textContent = 'Versão v' + selected.version + ' inativa (congelada para auditoria).';
+                useAsBaseBtn.style.display = rulesState.canEdit ? 'inline-block' : 'none';
+                rulesHistoryNotice.style.display = 'flex';
+            } else {
+                rulesHistoryNotice.style.display = 'none';
+            }
+
+            if (rulesState.dirty && rulesState.canEdit) {
+                const activeLabel = rulesState.activeVersion ? 'v' + rulesState.activeVersion : 'atual';
+                rulesPendingText.textContent = 'Alterações pendentes — publicar criará a versão v' + nextVer +
+                    ' e manterá a ' + activeLabel + ' congelada para auditoria dos leads anteriores.';
+                rulesPendingNotice.style.display = 'flex';
+            } else {
+                rulesPendingNotice.style.display = 'none';
+            }
+        }
+
+        function renderQuadrantStrip() {
+            clearNode(quadrantStrip);
+            if (!rulesState.draft || !rulesState.draft.scoring_config) return;
+            const dims = rulesState.draft.scoring_config.dimensions;
+            const fitT = Number(dims.fit.threshold) || 0;
+            const intentT = Number(dims.intent.threshold) || 0;
+
+            const cells = [
+                { cls: 'q-a', title: 'A · Ligar hoje', desc: 'Perfil ≥ ' + fitT + ' e Momento ≥ ' + intentT },
+                { cls: 'q-b', title: 'B · Nutrir', desc: 'Perfil ≥ ' + fitT + ' e Momento < ' + intentT },
+                { cls: 'q-a', title: 'C · Plano enxuto', desc: 'Perfil < ' + fitT + ' e Momento ≥ ' + intentT },
+                { cls: '', title: 'D · Encerrar', desc: 'Perfil < ' + fitT + ' e Momento < ' + intentT }
+            ];
+
+            cells.forEach(c => {
+                const cell = document.createElement('div');
+                cell.className = 'quadrant-cell ' + c.cls;
+                const name = document.createElement('span');
+                name.className = 'quadrant-name';
+                name.textContent = c.title;
+                const rule = document.createElement('span');
+                rule.className = 'quadrant-rule';
+                rule.textContent = c.desc;
+                cell.appendChild(name);
+                cell.appendChild(rule);
+                quadrantStrip.appendChild(cell);
+            });
+        }
+
+        function renderConfigLedger() {
+            if (!rulesState.draft) {
+                rulesConfigLedger.style.display = 'none';
+                return;
+            }
+            rulesConfigLedger.style.display = 'grid';
+            const editable = isEditingAllowed();
+            const cfg = rulesState.draft.scoring_config;
+
+            fitThresholdInput.value = String(cfg.dimensions.fit.threshold);
+            fitCapInput.value = String(cfg.dimensions.fit.cap);
+            intentThresholdInput.value = String(cfg.dimensions.intent.threshold);
+            intentCapInput.value = String(cfg.dimensions.intent.cap);
+            questionStrategySelect.value = cfg.question_strategy || 'impact';
+            maxQuestionsInput.value = String(cfg.max_questions || 4);
+
+            [fitThresholdInput, fitCapInput, intentThresholdInput, intentCapInput, questionStrategySelect, maxQuestionsInput]
+                .forEach(el => { el.disabled = !editable; });
+
+            renderQuadrantStrip();
+
+            clearNode(requiredSlotsChips);
+            rulesState.askableSlots.forEach(slot => {
+                const isSelected = rulesState.draft.required_slots.includes(slot);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'slot-chip' + (isSelected ? ' selected' : '');
+                btn.disabled = !editable;
+                btn.setAttribute('aria-pressed', String(isSelected));
+                btn.textContent = (isSelected ? '✓ ' : '') + formatFieldLabel(slot);
+                btn.addEventListener('click', () => {
+                    if (!isEditingAllowed()) return;
+                    const idx = rulesState.draft.required_slots.indexOf(slot);
+                    if (idx >= 0) {
+                        if (rulesState.draft.required_slots.length <= 1) {
+                            showRulesFeedback('error', 'Mantenha pelo menos uma pergunta obrigatória.');
+                            return;
+                        }
+                        rulesState.draft.required_slots.splice(idx, 1);
+                    } else {
+                        rulesState.draft.required_slots.push(slot);
+                    }
+                    markDraftDirty();
+                    renderConfigLedger();
+                });
+                requiredSlotsChips.appendChild(btn);
+            });
+        }
+
+        function formatRangeText(field, minVal, maxVal) {
+            const fmt = val => field === 'monthly_ad_spend'
+                ? 'R$ ' + Number(val).toLocaleString('pt-BR')
+                : String(val);
+            if (minVal !== undefined && minVal !== null && maxVal !== undefined && maxVal !== null) {
+                return fmt(minVal) + ' a ' + fmt(maxVal);
+            }
+            if (minVal !== undefined && minVal !== null) {
+                return 'A partir de ' + fmt(minVal);
+            }
+            if (maxVal !== undefined && maxVal !== null) {
+                return 'Até ' + fmt(maxVal);
+            }
+            return '-';
+        }
+
+        function buildRuleValuesElement(rule, isKnockout) {
+            const wrap = document.createElement('div');
+            wrap.className = 'value-chips';
+
+            const chipClass = 'value-chip' + (isKnockout ? ' knockout-chip' : '');
+            if (Array.isArray(rule.values) && rule.values.length > 0) {
+                rule.values.forEach(v => {
+                    const chip = document.createElement('span');
+                    chip.className = chipClass;
+                    chip.textContent = formatFieldValue(rule.field, v);
+                    wrap.appendChild(chip);
+                });
+            } else if (rule.min !== undefined || rule.max !== undefined) {
+                const chip = document.createElement('span');
+                chip.className = chipClass;
+                chip.textContent = formatRangeText(rule.field, rule.min, rule.max);
+                wrap.appendChild(chip);
+            } else if (rule.value !== undefined) {
+                const chip = document.createElement('span');
+                chip.className = chipClass;
+                chip.textContent = formatFieldValue(rule.field, rule.value);
+                wrap.appendChild(chip);
+            }
+
+            if (rule.when && typeof rule.when === 'object') {
+                Object.keys(rule.when).forEach(condField => {
+                    const condBadge = document.createElement('span');
+                    condBadge.className = 'when-badge';
+                    condBadge.textContent = 'quando ' + formatFieldLabel(condField) + ' = ' +
+                        formatFieldValue(condField, rule.when[condField]);
+                    wrap.appendChild(condBadge);
+                });
+            }
+
+            return wrap;
+        }
+
+        function renderRulesGroups() {
+            clearNode(rulesGroupsContainer);
+            if (!rulesState.draft) return;
+
+            const rules = rulesState.draft.rules;
+            const editable = isEditingAllowed();
+
+            const groups = [
+                {
+                    key: 'fit',
+                    title: 'Perfil (Fit)',
+                    desc: 'Critérios que medem se o cliente combina com a agência (cargo, segmento, investimento e serviço)',
+                    isKnockout: false,
+                    items: []
+                },
+                {
+                    key: 'intent',
+                    title: 'Momento (Intent)',
+                    desc: 'Sinais de urgência e prontidão para fechar agora',
+                    isKnockout: false,
+                    items: []
+                },
+                {
+                    key: 'knockout',
+                    title: 'Critérios eliminatórios (Knockout)',
+                    desc: 'Encerram a triagem na hora, antes mesmo de terminar as perguntas',
+                    isKnockout: true,
+                    items: []
+                }
+            ];
+
+            rules.forEach((rule, index) => {
+                if (rule.type === 'knockout') {
+                    groups[2].items.push({ rule, index });
+                } else if (rule.dimension === 'intent') {
+                    groups[1].items.push({ rule, index });
+                } else {
+                    groups[0].items.push({ rule, index });
+                }
+            });
+
+            rulesSummaryCounts.textContent =
+                groups[0].items.length + ' de perfil · ' +
+                groups[1].items.length + ' de momento · ' +
+                groups[2].items.length + ' eliminatórias';
+
+            groups.forEach(group => {
+                const section = document.createElement('div');
+                section.className = 'rule-section' + (group.isKnockout ? ' knockout-section' : '');
+
+                const header = document.createElement('div');
+                header.className = 'rule-section-header';
+
+                const title = document.createElement('span');
+                title.className = 'rule-section-title';
+                title.textContent = group.title + ' (' + group.items.length + ')';
+                header.appendChild(title);
+
+                const desc = document.createElement('span');
+                desc.className = 'rule-section-desc';
+                desc.textContent = group.desc;
+                header.appendChild(desc);
+
+                section.appendChild(header);
+
+                if (group.items.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'rule-empty-row';
+                    empty.textContent = 'Nenhuma regra cadastrada neste grupo.';
+                    section.appendChild(empty);
+                    rulesGroupsContainer.appendChild(section);
+                    return;
+                }
+
+                // Tabela Desktop
+                const table = document.createElement('table');
+                table.className = 'rule-desktop-table';
+
+                const thead = document.createElement('thead');
+                const headRow = document.createElement('tr');
+                const cols = group.isKnockout
+                    ? ['Campo', 'Condição de descarte', 'Ação']
+                    : ['Campo', 'Valores / faixa aceita', 'Pontos', 'Ação'];
+                cols.forEach((colName, idx) => {
+                    const th = document.createElement('th');
+                    th.scope = 'col';
+                    th.textContent = colName;
+                    if (colName === 'Pontos') {
+                        th.className = 'points-col';
+                        th.style.textAlign = 'right';
+                    } else if (colName === 'Ação') {
+                        th.className = 'actions-col';
+                        th.style.textAlign = 'right';
+                    }
+                    headRow.appendChild(th);
+                });
+                thead.appendChild(headRow);
+                table.appendChild(thead);
+
+                const tbody = document.createElement('tbody');
+                const mobileList = document.createElement('div');
+                mobileList.className = 'rule-mobile-list';
+
+                group.items.forEach(({ rule, index }) => {
+                    // Desktop row
+                    const tr = document.createElement('tr');
+
+                    const tdField = document.createElement('td');
+                    tdField.className = 'phone-cell';
+                    tdField.textContent = formatFieldLabel(rule.field);
+                    tr.appendChild(tdField);
+
+                    const tdValues = document.createElement('td');
+                    tdValues.appendChild(buildRuleValuesElement(rule, group.isKnockout));
+                    tr.appendChild(tdValues);
+
+                    if (!group.isKnockout) {
+                        const tdPts = document.createElement('td');
+                        tdPts.className = 'points-cell';
+                        const wrap = document.createElement('span');
+                        wrap.className = 'points-inline-wrap';
+                        const ptsInput = document.createElement('input');
+                        ptsInput.type = 'number';
+                        ptsInput.className = 'num-input-sm';
+                        ptsInput.min = '1';
+                        ptsInput.max = '1000';
+                        ptsInput.step = '5';
+                        ptsInput.value = String(rule.points || 0);
+                        ptsInput.disabled = !editable;
+                        ptsInput.setAttribute('aria-label', 'Pontos para ' + formatFieldLabel(rule.field));
+                        ptsInput.addEventListener('change', () => {
+                            const parsed = parseInt(ptsInput.value, 10);
+                            if (!Number.isFinite(parsed) || parsed < 1 || parsed > 1000) {
+                                ptsInput.value = String(rule.points || 1);
+                                return;
+                            }
+                            rulesState.draft.rules[index].points = parsed;
+                            markDraftDirty();
+                        });
+                        const unit = document.createElement('span');
+                        unit.className = 'points-unit';
+                        unit.textContent = 'pts';
+                        wrap.appendChild(ptsInput);
+                        wrap.appendChild(unit);
+                        tdPts.appendChild(wrap);
+                        tr.appendChild(tdPts);
+                    }
+
+                    const tdActions = document.createElement('td');
+                    tdActions.className = 'actions-cell';
+                    if (editable) {
+                        const editBtn = document.createElement('button');
+                        editBtn.type = 'button';
+                        editBtn.className = 'btn-ghost';
+                        editBtn.textContent = 'Editar';
+                        editBtn.addEventListener('click', () => openRuleEditor(index));
+                        tdActions.appendChild(editBtn);
+
+                        const removeBtn = document.createElement('button');
+                        removeBtn.type = 'button';
+                        removeBtn.className = 'btn-ghost-danger';
+                        removeBtn.textContent = 'Remover';
+                        removeBtn.addEventListener('click', () => {
+                            if (rulesState.draft.rules.length <= 1) {
+                                showRulesFeedback('error', 'O conjunto precisa ter pelo menos uma regra.');
+                                return;
+                            }
+                            rulesState.draft.rules.splice(index, 1);
+                            markDraftDirty();
+                            renderRulesGroups();
+                        });
+                        tdActions.appendChild(removeBtn);
+                    } else {
+                        const lockTxt = document.createElement('span');
+                        lockTxt.className = 'summary-aux';
+                        lockTxt.textContent = 'Somente leitura';
+                        tdActions.appendChild(lockTxt);
+                    }
+                    tr.appendChild(tdActions);
+                    tbody.appendChild(tr);
+
+                    // Mobile item
+                    const mItem = document.createElement('div');
+                    mItem.className = 'rule-mobile-item';
+
+                    const mTop = document.createElement('div');
+                    mTop.className = 'rule-mobile-top';
+                    const mField = document.createElement('span');
+                    mField.className = 'phone-cell';
+                    mField.textContent = formatFieldLabel(rule.field);
+                    mTop.appendChild(mField);
+
+                    const mBadge = document.createElement('span');
+                    mBadge.className = group.isKnockout ? 'decision-badge disqualified' : 'decision-badge qualified';
+                    mBadge.textContent = group.isKnockout ? 'Eliminatório' : '+' + (rule.points || 0) + ' pts';
+                    mTop.appendChild(mBadge);
+                    mItem.appendChild(mTop);
+                    mItem.appendChild(buildRuleValuesElement(rule, group.isKnockout));
+
+                    if (editable) {
+                        const mActions = document.createElement('div');
+                        mActions.style.display = 'flex';
+                        mActions.style.justifyContent = 'flex-end';
+                        mActions.style.gap = '0.35rem';
+
+                        const mEdit = document.createElement('button');
+                        mEdit.type = 'button';
+                        mEdit.className = 'btn-ghost';
+                        mEdit.textContent = 'Editar';
+                        mEdit.addEventListener('click', () => openRuleEditor(index));
+                        mActions.appendChild(mEdit);
+
+                        const mDel = document.createElement('button');
+                        mDel.type = 'button';
+                        mDel.className = 'btn-ghost-danger';
+                        mDel.textContent = 'Remover';
+                        mDel.addEventListener('click', () => {
+                            if (rulesState.draft.rules.length <= 1) {
+                                showRulesFeedback('error', 'O conjunto precisa ter pelo menos uma regra.');
+                                return;
+                            }
+                            rulesState.draft.rules.splice(index, 1);
+                            markDraftDirty();
+                            renderRulesGroups();
+                        });
+                        mActions.appendChild(mDel);
+                        mItem.appendChild(mActions);
+                    }
+
+                    mobileList.appendChild(mItem);
+                });
+
+                table.appendChild(tbody);
+                section.appendChild(table);
+                section.appendChild(mobileList);
+                rulesGroupsContainer.appendChild(section);
+            });
+        }
+
+        function populateEditorFieldOptions() {
+            clearNode(editorField);
+            Object.keys(FIELD_METADATA).forEach(field => {
+                const opt = document.createElement('option');
+                opt.value = field;
+                opt.textContent = formatFieldLabel(field);
+                editorField.appendChild(opt);
+            });
+
+            clearNode(editorWhenField);
+            const noneOpt = document.createElement('option');
+            noneOpt.value = '';
+            noneOpt.textContent = 'Sempre aplicar (sem condição)';
+            editorWhenField.appendChild(noneOpt);
+            ['service_interest', 'segment', 'start_timeframe', 'company_size', 'revenue_tier'].forEach(field => {
+                const opt = document.createElement('option');
+                opt.value = field;
+                opt.textContent = formatFieldLabel(field);
+                editorWhenField.appendChild(opt);
+            });
+        }
+
+        function renderEditorWhenValues(selectedValue) {
+            const condField = editorWhenField.value;
+            if (!condField || !FIELD_METADATA[condField]) {
+                editorWhenValueGroup.style.display = 'none';
+                clearNode(editorWhenValue);
+                return;
+            }
+            editorWhenValueGroup.style.display = 'flex';
+            clearNode(editorWhenValue);
+            const options = FIELD_METADATA[condField].options || {};
+            Object.keys(options).forEach(k => {
+                const opt = document.createElement('option');
+                opt.value = k;
+                opt.textContent = options[k];
+                if (selectedValue === k) opt.selected = true;
+                editorWhenValue.appendChild(opt);
+            });
+        }
+
+        function renderEditorValueControl(field, existingRule) {
+            clearNode(editorValueContainer);
+            const meta = FIELD_METADATA[field] || { kind: 'role', presets: [] };
+            const existingValues = existingRule
+                ? (Array.isArray(existingRule.values)
+                    ? existingRule.values
+                    : (existingRule.value !== undefined && existingRule.value !== null ? [existingRule.value] : []))
+                : [];
+
+            if (meta.kind === 'enum') {
+                editorValueLabel.textContent = 'Selecione um ou mais valores';
+                const grid = document.createElement('div');
+                grid.className = 'check-grid';
+                Object.keys(meta.options).forEach(key => {
+                    const label = document.createElement('label');
+                    label.className = 'check-pill';
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.value = key;
+                    cb.checked = existingValues.includes(key);
+                    const text = document.createElement('span');
+                    text.textContent = meta.options[key];
+                    label.appendChild(cb);
+                    label.appendChild(text);
+                    grid.appendChild(label);
+                });
+                editorValueContainer.appendChild(grid);
+            } else if (meta.kind === 'role') {
+                editorValueLabel.textContent = 'Cargos aceitos (marque ou digite outros separados por vírgula)';
+                const grid = document.createElement('div');
+                grid.className = 'check-grid';
+                const strValues = existingValues.map(String);
+                meta.presets.forEach(preset => {
+                    const label = document.createElement('label');
+                    label.className = 'check-pill';
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.value = preset;
+                    cb.checked = strValues.includes(preset);
+                    const text = document.createElement('span');
+                    text.textContent = preset;
+                    label.appendChild(cb);
+                    label.appendChild(text);
+                    grid.appendChild(label);
+                });
+                editorValueContainer.appendChild(grid);
+
+                const customValues = strValues.filter(v => !meta.presets.includes(v));
+                const customInput = document.createElement('input');
+                customInput.type = 'text';
+                customInput.id = 'editorCustomRoles';
+                customInput.className = 'field-input';
+                customInput.style.marginTop = '0.5rem';
+                customInput.style.width = '100%';
+                customInput.placeholder = 'Outros cargos (ex: Head de Marketing, CMO)';
+                customInput.value = customValues.join(', ');
+                editorValueContainer.appendChild(customInput);
+            } else if (meta.kind === 'number') {
+                editorValueLabel.textContent = 'Faixa de valor em R$ (preencha mínimo, máximo ou ambos)';
+                const row = document.createElement('div');
+                row.style.display = 'flex';
+                row.style.flexWrap = 'wrap';
+                row.style.gap = '0.65rem';
+
+                const minInput = document.createElement('input');
+                minInput.type = 'number';
+                minInput.id = 'editorMinInput';
+                minInput.className = 'field-input';
+                minInput.placeholder = 'Mínimo (ex: 5000)';
+                minInput.min = '0';
+                if (existingRule && existingRule.min !== undefined && existingRule.min !== null) {
+                    minInput.value = String(existingRule.min);
+                }
+
+                const maxInput = document.createElement('input');
+                maxInput.type = 'number';
+                maxInput.id = 'editorMaxInput';
+                maxInput.className = 'field-input';
+                maxInput.placeholder = 'Máximo (ex: 19999)';
+                maxInput.min = '0';
+                if (existingRule && existingRule.max !== undefined && existingRule.max !== null) {
+                    maxInput.value = String(existingRule.max);
+                }
+
+                row.appendChild(minInput);
+                row.appendChild(maxInput);
+                editorValueContainer.appendChild(row);
+            } else if (meta.kind === 'boolean') {
+                editorValueLabel.textContent = 'Valor esperado';
+                const sel = document.createElement('select');
+                sel.id = 'editorBoolSelect';
+                sel.className = 'field-select';
+                const optTrue = document.createElement('option');
+                optTrue.value = 'true';
+                optTrue.textContent = 'Sim';
+                const optFalse = document.createElement('option');
+                optFalse.value = 'false';
+                optFalse.textContent = 'Não';
+                if (existingValues.length > 0 && existingValues[0] === false) {
+                    optFalse.selected = true;
+                } else {
+                    optTrue.selected = true;
+                }
+                sel.appendChild(optTrue);
+                sel.appendChild(optFalse);
+                editorValueContainer.appendChild(sel);
+            }
+        }
+
+        function openRuleEditor(ruleIndex) {
+            rulesState.editingRuleIndex = ruleIndex;
+            editorErrorMsg.style.display = 'none';
+            const existing = ruleIndex !== null ? rulesState.draft.rules[ruleIndex] : null;
+            ruleEditorTitle.textContent = existing ? 'Editar regra' : 'Nova regra de pontuação';
+
+            if (existing) {
+                editorCategory.value = existing.type === 'knockout'
+                    ? 'knockout'
+                    : (existing.dimension === 'intent' ? 'intent' : 'fit');
+                editorField.value = FIELD_METADATA[existing.field] ? existing.field : 'segment';
+                editorPoints.value = String(existing.points || 20);
+                const whenKeys = existing.when ? Object.keys(existing.when) : [];
+                editorWhenField.value = whenKeys.length > 0 ? whenKeys[0] : '';
+                renderEditorWhenValues(whenKeys.length > 0 ? existing.when[whenKeys[0]] : '');
+            } else {
+                editorCategory.value = 'fit';
+                editorField.value = 'segment';
+                editorPoints.value = '20';
+                editorWhenField.value = '';
+                renderEditorWhenValues('');
+            }
+
+            editorPointsGroup.style.display = editorCategory.value === 'knockout' ? 'none' : 'flex';
+            renderEditorValueControl(editorField.value, existing);
+            ruleEditorPanel.style.display = 'flex';
+            ruleEditorPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function closeRuleEditor() {
+            rulesState.editingRuleIndex = null;
+            ruleEditorPanel.style.display = 'none';
+            editorErrorMsg.style.display = 'none';
+        }
+
+        editorCategory.addEventListener('change', () => {
+            editorPointsGroup.style.display = editorCategory.value === 'knockout' ? 'none' : 'flex';
+        });
+
+        editorField.addEventListener('change', () => {
+            renderEditorValueControl(editorField.value, null);
+        });
+
+        editorWhenField.addEventListener('change', () => {
+            renderEditorWhenValues('');
+        });
+
+        cancelRuleEditorBtn.addEventListener('click', closeRuleEditor);
+        cancelRuleEditorFooterBtn.addEventListener('click', closeRuleEditor);
+        addRuleBtn.addEventListener('click', () => openRuleEditor(null));
+
+        saveRuleDraftBtn.addEventListener('click', () => {
+            editorErrorMsg.style.display = 'none';
+            const category = editorCategory.value;
+            const field = editorField.value;
+            const meta = FIELD_METADATA[field];
+            const isKnockout = category === 'knockout';
+            const points = parseInt(editorPoints.value, 10);
+
+            if (!isKnockout && (!Number.isFinite(points) || points < 1 || points > 1000)) {
+                editorErrorMsg.textContent = 'Informe uma pontuação entre 1 e 1000.';
+                editorErrorMsg.style.display = 'flex';
+                return;
+            }
+
+            const newRule = { field: field };
+            if (!isKnockout) {
+                newRule.points = points;
+                newRule.dimension = category === 'intent' ? 'intent' : 'fit';
+            }
+
+            if (meta.kind === 'enum' || meta.kind === 'role') {
+                const checked = Array.from(editorValueContainer.querySelectorAll('input[type="checkbox"]:checked'))
+                    .map(cb => cb.value);
+                if (meta.kind === 'role') {
+                    const customEl = document.getElementById('editorCustomRoles');
+                    if (customEl && customEl.value.trim()) {
+                        customEl.value.split(',').map(s => s.trim()).filter(Boolean).forEach(v => {
+                            if (!checked.includes(v)) checked.push(v);
+                        });
+                    }
+                }
+                if (checked.length === 0) {
+                    editorErrorMsg.textContent = 'Selecione pelo menos um valor para esta regra.';
+                    editorErrorMsg.style.display = 'flex';
+                    return;
+                }
+                if (isKnockout) {
+                    newRule.type = 'knockout';
+                    if (checked.length === 1) {
+                        newRule.value = checked[0];
+                    } else {
+                        newRule.values = checked;
+                    }
+                } else if (checked.length === 1) {
+                    newRule.type = 'exact_match';
+                    newRule.value = checked[0];
+                } else {
+                    newRule.type = 'any_of';
+                    newRule.values = checked;
+                }
+            } else if (meta.kind === 'number') {
+                const minEl = document.getElementById('editorMinInput');
+                const maxEl = document.getElementById('editorMaxInput');
+                const minRaw = minEl ? minEl.value.trim() : '';
+                const maxRaw = maxEl ? maxEl.value.trim() : '';
+                if (!minRaw && !maxRaw) {
+                    editorErrorMsg.textContent = 'Informe pelo menos um valor mínimo ou máximo.';
+                    editorErrorMsg.style.display = 'flex';
+                    return;
+                }
+                const minVal = minRaw ? Number(minRaw) : null;
+                const maxVal = maxRaw ? Number(maxRaw) : null;
+                if (minVal !== null && maxVal !== null && minVal > maxVal) {
+                    editorErrorMsg.textContent = 'O valor mínimo não pode ser maior que o máximo.';
+                    editorErrorMsg.style.display = 'flex';
+                    return;
+                }
+                newRule.type = isKnockout ? 'knockout' : 'range';
+                if (minVal !== null) newRule.min = minVal;
+                if (maxVal !== null) newRule.max = maxVal;
+            } else if (meta.kind === 'boolean') {
+                const boolEl = document.getElementById('editorBoolSelect');
+                newRule.type = isKnockout ? 'knockout' : 'exact_match';
+                newRule.value = boolEl ? boolEl.value === 'true' : true;
+            }
+
+            if (editorWhenField.value && editorWhenValue.value) {
+                newRule.when = {};
+                newRule.when[editorWhenField.value] = editorWhenValue.value;
+            }
+
+            if (rulesState.editingRuleIndex !== null) {
+                rulesState.draft.rules[rulesState.editingRuleIndex] = newRule;
+            } else {
+                rulesState.draft.rules.push(newRule);
+            }
+
+            closeRuleEditor();
+            markDraftDirty();
+            renderRulesGroups();
+        });
+
+        function syncAxisConfigFromInputs() {
+            if (!rulesState.draft || !isEditingAllowed()) return;
+            const fitT = Math.max(0, parseInt(fitThresholdInput.value, 10) || 0);
+            const fitC = Math.max(10, parseInt(fitCapInput.value, 10) || 100);
+            const intentT = Math.max(0, parseInt(intentThresholdInput.value, 10) || 0);
+            const intentC = Math.max(10, parseInt(intentCapInput.value, 10) || 100);
+            const maxQ = Math.min(10, Math.max(1, parseInt(maxQuestionsInput.value, 10) || 4));
+            rulesState.draft.scoring_config.dimensions.fit.threshold = Math.min(fitT, fitC);
+            rulesState.draft.scoring_config.dimensions.fit.cap = fitC;
+            rulesState.draft.scoring_config.dimensions.intent.threshold = Math.min(intentT, intentC);
+            rulesState.draft.scoring_config.dimensions.intent.cap = intentC;
+            rulesState.draft.scoring_config.question_strategy = questionStrategySelect.value;
+            rulesState.draft.scoring_config.max_questions = maxQ;
+            rulesState.draft.qualification_threshold = Math.min(fitT, fitC);
+            markDraftDirty();
+            renderQuadrantStrip();
+        }
+
+        [fitThresholdInput, fitCapInput, intentThresholdInput, intentCapInput, questionStrategySelect, maxQuestionsInput]
+            .forEach(el => el.addEventListener('change', syncAxisConfigFromInputs));
+
+        ruleVersionSelect.addEventListener('change', () => {
+            const ver = parseInt(ruleVersionSelect.value, 10);
+            rulesState.selectedVersion = ver;
+            const rs = getSelectedRuleSet();
+            if (rs) {
+                initDraftFromRuleSet(rs);
+                renderAllRulesView();
+            }
+        });
+
+        useAsBaseBtn.addEventListener('click', () => {
+            if (!rulesState.canEdit || !rulesState.draft) return;
+            markDraftDirty();
+            renderAllRulesView();
+        });
+
+        discardRulesBtn.addEventListener('click', () => {
+            const rs = getSelectedRuleSet();
+            if (rs) {
+                initDraftFromRuleSet(rs);
+                showRulesFeedback('', '');
+                renderAllRulesView();
+            }
+        });
+
+        publishRulesBtn.addEventListener('click', async () => {
+            if (!rulesState.canEdit || !rulesState.draft || !rulesState.apiKey) return;
+            showRulesFeedback('', '');
+            publishRulesBtn.disabled = true;
+            publishRulesBtn.textContent = 'Publicando...';
+
+            const payload = {
+                rules: rulesState.draft.rules,
+                required_slots: rulesState.draft.required_slots,
+                qualification_threshold: rulesState.draft.qualification_threshold,
+                scoring_config: rulesState.draft.scoring_config
+            };
+
+            try {
+                const resp = await fetch('/v1/rule-sets', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + rulesState.apiKey,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (resp.status === 403) {
+                    showRulesFeedback('error', 'Sua chave de API não possui o escopo rules:write para publicar novas versões.');
+                    updatePublishButtonState();
+                    return;
+                }
+
+                if (!resp.ok) {
+                    const errBody = await resp.json().catch(() => ({}));
+                    const detail = typeof errBody.detail === 'string'
+                        ? errBody.detail
+                        : 'Verifique os campos e limites configurados antes de publicar.';
+                    showRulesFeedback('error', 'Não foi possível publicar a nova versão: ' + detail);
+                    updatePublishButtonState();
+                    return;
+                }
+
+                const created = await resp.json();
+                await fetchRuleSets(rulesState.apiKey);
+                showRulesFeedback('success', 'Versão v' + created.version + ' publicada e ativada. Leads anteriores mantêm o histórico da versão usada na época.');
+            } catch (err) {
+                console.error('Failed to publish rule set:', err);
+                showRulesFeedback('error', 'Erro de conexão ao publicar nova versão.');
+                updatePublishButtonState();
+            }
+        });
+
+        function renderVersionSelect() {
+            clearNode(ruleVersionSelect);
+            rulesState.ruleSets.forEach(rs => {
+                const opt = document.createElement('option');
+                opt.value = String(rs.version);
+                opt.textContent = 'v' + rs.version + (rs.is_active ? ' · Ativa' : ' · Inativa');
+                if (rs.version === rulesState.selectedVersion) {
+                    opt.selected = true;
+                }
+                ruleVersionSelect.appendChild(opt);
+            });
+        }
+
+        function renderAllRulesView() {
+            renderVersionSelect();
+            renderRulesMetaNotices();
+            updatePublishButtonState();
+            renderConfigLedger();
+            renderRulesGroups();
+        }
+
+        async function fetchRuleSets(apiKey) {
+            if (!apiKey) return;
+            try {
+                const resp = await fetch('/v1/rule-sets', {
+                    headers: { 'Authorization': 'Bearer ' + apiKey }
+                });
+                if (!resp.ok) return;
+                const data = await resp.json();
+                rulesState.apiKey = apiKey;
+                rulesState.ruleSets = Array.isArray(data.rule_sets) ? data.rule_sets : [];
+                rulesState.activeVersion = data.active_version;
+                rulesState.canEdit = Boolean(data.can_edit);
+                if (Array.isArray(data.askable_slots) && data.askable_slots.length > 0) {
+                    rulesState.askableSlots = data.askable_slots;
+                }
+                rulesState.loaded = true;
+                tabRulesVersion.textContent = rulesState.activeVersion ? 'v' + rulesState.activeVersion : '—';
+
+                const activeRs = rulesState.ruleSets.find(rs => rs.is_active) || rulesState.ruleSets[0] || null;
+                if (activeRs) {
+                    rulesState.selectedVersion = activeRs.version;
+                    initDraftFromRuleSet(activeRs);
+                } else {
+                    rulesState.selectedVersion = null;
+                    rulesState.draft = null;
+                }
+                renderAllRulesView();
+            } catch (err) {
+                console.error('Failed to fetch rule sets:', err);
+            }
+        }
+
+        populateEditorFieldOptions();
+
         const savedKey = sessionStorage.getItem('b2b_operator_key');
         if (savedKey) {
             apiKeyInput.value = savedKey;
@@ -1106,6 +2902,7 @@
                 return;
             }
             sessionStorage.setItem('b2b_operator_key', key);
+            rulesState.loaded = false;
             fetchLeads(key);
         });
 
@@ -1149,6 +2946,7 @@
 
                 // Atualização da linha de resumo integrada em texto
                 document.getElementById('summaryTotal').textContent = String(totalCount);
+                tabLeadsCount.textContent = String(totalCount);
                 document.getElementById('summaryQualified').textContent = String(qualifiedCount);
                 document.getElementById('summaryQualLabel').textContent = qualifiedCount === 1 ? 'qualificado' : 'qualificados';
                 document.getElementById('summaryRate').textContent = '(' + rate + '%)';
@@ -1243,6 +3041,8 @@
 
                 hideAllStates();
                 content.style.display = 'block';
+                rulesState.apiKey = apiKey;
+                fetchRuleSets(apiKey);
 
             } catch (err) {
                 console.error('Failed to communicate with API service:', err);
