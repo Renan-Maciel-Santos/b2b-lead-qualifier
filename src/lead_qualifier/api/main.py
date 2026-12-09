@@ -10,6 +10,7 @@ from lead_qualifier.api.health import router as health_router
 from lead_qualifier.api.routers.conversation import router as conversation_router
 from lead_qualifier.api.routers.dashboard import router as dashboard_router
 from lead_qualifier.api.routers.outcomes import router as outcomes_router
+from lead_qualifier.api.routers.rule_sets import router as rule_sets_router
 from lead_qualifier.core.database import create_connection_pool
 from lead_qualifier.core.exceptions import (
     LLMExtractionError,
@@ -74,3 +75,4 @@ app.include_router(health_router)
 app.include_router(conversation_router)
 app.include_router(dashboard_router)
 app.include_router(outcomes_router)
+app.include_router(rule_sets_router)
