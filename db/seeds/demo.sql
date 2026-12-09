@@ -100,6 +100,6 @@ VALUES (
     '11111111-1111-1111-1111-111111111111',
     'c48f33e192081d5ac00cfb904661389f1ca84c35360ba4d21a003f8dd23aa72c',
     'Acme Demo Default Key',
-    ARRAY['webhook:write', 'leads:read', 'leads:write']::text[]
+    ARRAY['webhook:write', 'leads:read', 'leads:write', 'rules:write']::text[]
 )
 ON CONFLICT (key_hash) DO UPDATE SET scopes = EXCLUDED.scopes;
