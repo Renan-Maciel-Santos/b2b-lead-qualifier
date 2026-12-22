@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+### Added
+
+- **Versioned scoring rule sets API.** Added `GET /v1/rule-sets` (`leads:read`) and `POST /v1/rule-sets` (`rules:write`) to list active and historical rule sets and publish new immutable versions atomically with `SELECT ... FOR UPDATE` under tenant RLS ([#21](https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/pull/21)).
+- **`rules:write` API key scope and migration.** Migration `20261209120000_rule_sets_api_permissions.sql` adds the `rules:write` scope and grants `app_user` `SELECT, INSERT, UPDATE` (no `DELETE`) on `scoring_rule_sets`, while the ADR 0006 database trigger still blocks mutating any field other than `is_active`.
+- **Scoring rules configuration tab in `/dashboard`.** Operators can inspect active and historical rule versions, adjust Fit × Intent thresholds and required slots, edit weights per role, segment, ad spend range or knockout rule, and publish a new immutable version without altering historical scores, rendered strictly via DOM APIs (zero `innerHTML`).
+- **Dashboard rules screenshots.** Added `docs/images/dashboard_rules_desktop.png` and `docs/images/dashboard_rules_mobile.png`.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added
@@ -53,6 +62,7 @@ First release: a conversational B2B lead qualification service in which an LLM o
 - The dashboard relies on Jinja2 autoescaping and renders untrusted lead data only through `textContent`; a test fails if `innerHTML` appears in the template.
 - Phone numbers are masked in logs.
 
-[Unreleased]: https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Renan-Maciel-Santos/b2b-lead-qualifier/releases/tag/v0.1.0
